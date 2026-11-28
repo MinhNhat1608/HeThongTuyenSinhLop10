@@ -1,4 +1,4 @@
-<?php require_once __DIR__ . '/config.php'; ?>
+<?php require_once dirname(__FILE__) . '/config.php'; ?>
 <!doctype html>
 <html lang="vi">
 <head>
