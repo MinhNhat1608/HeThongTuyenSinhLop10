@@ -389,6 +389,8 @@ if ($view === 'nhansu' && isset($pdo)) {
 $selectedMonPc = isset($_POST['ma_mon_pc']) ? $_POST['ma_mon_pc'] : (isset($_GET['mon_pc']) ? $_GET['mon_pc'] : '');
 $draftAssignments = array();
 $assignedList = array();
+$tuiPhongList = array();
+$cbKhaDungList = array();
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $view === 'phancong' && isset($pdo)) {
     $actionPc = isset($_POST['action']) ? $_POST['action'] : '';
@@ -470,6 +472,47 @@ if ($view === 'phancong' && isset($pdo)) {
         JOIN can_bo_cham_thi c2 ON pc.ma_cbct2 = c2.ma_cbct
         ORDER BY pc.ma_phan_cong DESC
     ")->fetchAll();
+
+    if ($selectedMonPc !== '') {
+        $stTuiPhong = $pdo->prepare("
+            SELECT b.ma_mon, m.ten_mon, b.ma_tui_bai, b.ma_phong, p.ten_phong, COUNT(*) AS so_bai
+            FROM bai_thi b
+            JOIN mon_thi m ON b.ma_mon = m.ma_mon
+            LEFT JOIN phong_thi p ON b.ma_phong = p.ma_phong
+            WHERE b.ma_mon = ?
+            GROUP BY b.ma_mon, m.ten_mon, b.ma_tui_bai, b.ma_phong, p.ten_phong
+            ORDER BY b.ma_tui_bai, b.ma_phong
+        ");
+        $stTuiPhong->execute(array($selectedMonPc));
+        $tuiPhongList = $stTuiPhong->fetchAll();
+
+        $stCbKhaDung = $pdo->prepare("
+            SELECT cb.*, m.ten_mon
+            FROM can_bo_cham_thi cb
+            JOIN mon_thi m ON cb.ma_mon = m.ma_mon
+            WHERE cb.ma_mon = ? AND cb.trang_thai = 'Kha_dung'
+            ORDER BY cb.ma_cbct
+        ");
+        $stCbKhaDung->execute(array($selectedMonPc));
+        $cbKhaDungList = $stCbKhaDung->fetchAll();
+    } else {
+        $tuiPhongList = $pdo->query("
+            SELECT b.ma_mon, m.ten_mon, b.ma_tui_bai, b.ma_phong, p.ten_phong, COUNT(*) AS so_bai
+            FROM bai_thi b
+            JOIN mon_thi m ON b.ma_mon = m.ma_mon
+            LEFT JOIN phong_thi p ON b.ma_phong = p.ma_phong
+            GROUP BY b.ma_mon, m.ten_mon, b.ma_tui_bai, b.ma_phong, p.ten_phong
+            ORDER BY b.ma_mon, b.ma_tui_bai, b.ma_phong
+        ")->fetchAll();
+
+        $cbKhaDungList = $pdo->query("
+            SELECT cb.*, m.ten_mon
+            FROM can_bo_cham_thi cb
+            JOIN mon_thi m ON cb.ma_mon = m.ma_mon
+            WHERE cb.trang_thai = 'Kha_dung'
+            ORDER BY cb.ma_mon, cb.ma_cbct
+        ")->fetchAll();
+    }
 }
 
 $tplPath = dirname(__FILE__) . '/module_template.php';
@@ -707,6 +750,47 @@ if ($view === 'phach') {
     }
     echo "</tbody></table></div>\n";
 } elseif ($view === 'phancong') {
+    $phamViText = ($selectedMonPc !== '') ? ('Môn ' . htmlspecialchars($selectedMonPc)) : 'Tất cả các môn';
+    $canCount = count($tuiPhongList) * 2;
+
+    echo "<div class=\"box\">";
+    echo "<h3>Danh sách túi bài thi / phòng thi — " . $phamViText . " (" . count($tuiPhongList) . " dòng | Cần tối đa " . $canCount . " CBCT)</h3>";
+    echo "<table><thead><tr><th>Môn thi</th><th>Mã túi bài</th><th>Phòng thi</th><th>Số bài</th></tr></thead><tbody>";
+    if (count($tuiPhongList) === 0) {
+        echo "<tr><td colspan=\"4\">Chưa có dữ liệu túi bài thi / phòng thi.</td></tr>";
+    } else {
+        foreach ($tuiPhongList as $tpRow) {
+            $phongLabel = !empty($tpRow['ten_phong']) ? ($tpRow['ma_phong'] . ' - ' . $tpRow['ten_phong']) : $tpRow['ma_phong'];
+            echo "<tr>";
+            echo "<td>" . htmlspecialchars($tpRow['ten_mon']) . "</td>";
+            echo "<td>" . htmlspecialchars($tpRow['ma_tui_bai']) . "</td>";
+            echo "<td>" . htmlspecialchars($phongLabel) . "</td>";
+            echo "<td>" . (int)$tpRow['so_bai'] . "</td>";
+            echo "</tr>";
+        }
+    }
+    echo "</tbody></table></div>\n";
+
+    echo "<div class=\"box\">";
+    echo "<h3>Danh sách cán bộ chấm thi khả dụng — " . $phamViText . " (" . count($cbKhaDungList) . " CBCT khả dụng)</h3>";
+    echo "<table><thead><tr><th>Mã CBCT</th><th>Họ tên</th><th>Đơn vị</th><th>Môn thi</th><th>Vai trò</th><th>Trình độ</th><th>Trạng thái</th></tr></thead><tbody>";
+    if (count($cbKhaDungList) === 0) {
+        echo "<tr><td colspan=\"7\">Không có cán bộ chấm thi khả dụng.</td></tr>";
+    } else {
+        foreach ($cbKhaDungList as $cbRow) {
+            echo "<tr>";
+            echo "<td>" . htmlspecialchars($cbRow['ma_cbct']) . "</td>";
+            echo "<td>" . htmlspecialchars($cbRow['ho_ten']) . "</td>";
+            echo "<td>" . htmlspecialchars($cbRow['don_vi']) . "</td>";
+            echo "<td>" . htmlspecialchars($cbRow['ten_mon']) . "</td>";
+            echo "<td>" . htmlspecialchars($cbRow['vai_tro']) . "</td>";
+            echo "<td>" . htmlspecialchars($cbRow['trinh_do']) . "</td>";
+            echo "<td>" . htmlspecialchars($cbRow['trang_thai']) . "</td>";
+            echo "</tr>";
+        }
+    }
+    echo "</tbody></table></div>\n";
+
     echo "<div class=\"box\"><form method=\"POST\">";
     echo "<input type=\"hidden\" name=\"tab\" value=\"phancong\">";
     echo "<input type=\"hidden\" name=\"action\" value=\"auto_assign\">";
