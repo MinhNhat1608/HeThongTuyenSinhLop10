@@ -3,14 +3,14 @@
 $currentPage = $currentPage ?? 'module1';
 $pageTitle = $pageTitle ?? 'Module';
 $features = $features ?? [];
-require '../includes/header.php';
+require __DIR__ . '/../includes/header.php';
 ?>
 <div class="page-heading">
 <div>
 <h1>
 <?= htmlspecialchars($pageTitle) ?>
 </h1>
-<p>Chọn chức năng nghiệp vụ để bắt đầu làm việc.</p>
+<p><?= htmlspecialchars($pageDescription ?? 'Chọn chức năng nghiệp vụ để bắt đầu làm việc.') ?></p>
 </div>
 </div>
 <div class="feature-grid">
@@ -29,4 +29,4 @@ require '../includes/header.php';
 </a>
 <?php endforeach; ?>
 </div>
-<?php require '../includes/footer.php'; ?>
+<?php require __DIR__ . '/../includes/footer.php'; ?>

@@ -4,7 +4,7 @@
 <h1>Tổng quan hệ thống</h1>
 <p>Chào mừng bạn đến với cổng quản lý tuyển sinh. Theo dõi tình hình kỳ tuyển sinh tại đây.</p>
 </div>
-<span class="pill pill-blue">● Kỳ tuyển sinh 2027</span>
+<span class="pill pill-blue">● Kỳ thi tuyển sinh vào lớp 10</span>
 </div>
 <div class="stats-grid">
   <div class="stat-card">
@@ -47,7 +47,7 @@
 <h2>Tiến độ nghiệp vụ</h2>
 <p>Trạng thái các giai đoạn tuyển sinh</p>
 </div>
-<span class="pill pill-gray">Năm 2027</span>
+<span class="pill pill-gray">Tiến độ kỳ thi</span>
 </div>
     <div class="progress-list">
 <div class="progress-item">
@@ -110,7 +110,8 @@
 </div>
 </div>
 <div class="quick-links">
-<a href="modules/module1.php">
+<?php if (in_array($_SESSION['vaiTro'] ?? '', ['VT_SO', 'VT_TS'], true)): ?>
+<a href="modules/module1/index.php">
 <span>📋</span>
 <div>
 <b>Hồ sơ & Nguyện vọng</b>
@@ -118,7 +119,9 @@
 </div>
 <span class="arrow">→</span>
 </a>
-<a href="modules/module2.php">
+<?php endif; ?>
+<?php if (($_SESSION['vaiTro'] ?? '') === 'VT_SO'): ?>
+<a href="modules/module2/index.php">
 <span>🏫</span>
 <div>
 <b>Tổ chức kỳ thi</b>
@@ -126,7 +129,7 @@
 </div>
 <span class="arrow">→</span>
 </a>
-<a href="modules/module3.php">
+<a href="modules/module3/index.php">
 <span>📝</span>
 <div>
 <b>Công tác chấm thi</b>
@@ -134,7 +137,7 @@
 </div>
 <span class="arrow">→</span>
 </a>
-<a href="modules/module4.php">
+<a href="modules/module4/index.php">
 <span>📊</span>
 <div>
 <b>Điểm & Phúc khảo</b>
@@ -142,7 +145,9 @@
 </div>
 <span class="arrow">→</span>
 </a>
-<a href="modules/module5.php">
+<?php endif; ?>
+<?php if (in_array($_SESSION['vaiTro'] ?? '', ['VT_SO', 'VT_THPT'], true)): ?>
+<a href="modules/module5/index.php">
 <span>🎯</span>
 <div>
 <b>Tuyển sinh & Báo cáo</b>
@@ -150,6 +155,7 @@
 </div>
 <span class="arrow">→</span>
 </a>
+<?php endif; ?>
 </div>
 </div>
 </div>
