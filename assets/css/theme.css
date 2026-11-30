@@ -167,11 +167,87 @@ body{
     border-radius:50%;
     background:#ef4444
 }
+.notification-menu{position:relative}
+.notification-trigger{display:grid;place-items:center;transition:background .15s,border-color .15s,color .15s}
+.notification-trigger:hover,.notification-trigger[aria-expanded="true"]{background:#eff6ff;border-color:#bfdbfe;color:var(--blue)}
+.notification-trigger:focus-visible{outline:3px solid #bfdbfe;outline-offset:2px}
+.notification-bell{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.notification-panel{position:absolute;top:calc(100% + 12px);right:0;z-index:35;width:min(340px,calc(100vw - 28px));overflow:hidden;background:#fff;border:1px solid #dce5ef;border-radius:14px;box-shadow:0 18px 42px rgba(15,35,60,.18);animation:user-menu-in .14s ease-out}
+.notification-panel[hidden]{display:none}
+.notification-panel-heading{display:flex;align-items:center;justify-content:space-between;padding:15px 17px;border-bottom:1px solid var(--border)}
+.notification-panel-heading strong{font-size:14px}
+.notification-panel-heading span{color:var(--muted);font-size:11px}
+.notification-empty{display:flex;align-items:center;flex-direction:column;padding:23px 20px 25px;text-align:center}
+.notification-empty-icon{display:grid;place-items:center;width:42px;height:42px;margin-bottom:10px;border-radius:13px;background:#eff6ff;color:var(--blue);font-size:22px}
+.notification-empty strong{font-size:13px}
+.notification-empty p{max-width:270px;margin:6px 0 0;color:var(--muted);font-size:12px;line-height:1.55}
 .user-menu{
+    position:relative
+}
+.user-menu-trigger{
     display:flex;
     align-items:center;
-    gap:9px
+    gap:9px;
+    padding:4px 8px;
+    border:1px solid transparent;
+    border-radius:10px;
+    background:transparent;
+    color:var(--text);
+    font:inherit;
+    text-align:left;
+    cursor:pointer;
+    list-style:none
 }
+.user-menu-trigger::-webkit-details-marker{display:none}
+.user-menu:not([open]) .user-dropdown{display:none}
+.user-menu-trigger:hover,.user-menu[open] .user-menu-trigger{
+    background:#fff;
+    border-color:var(--border)
+}
+.user-menu-trigger:focus-visible{outline:3px solid #bfdbfe;outline-offset:2px}
+.user-menu-chevron{color:var(--muted);transition:transform .18s}
+.user-menu[open] .user-menu-chevron{transform:rotate(180deg)}
+.user-dropdown{
+    position:absolute;
+    top:calc(100% + 10px);
+    right:0;
+    z-index:30;
+    width:280px;
+    padding:8px;
+    background:#fff;
+    border:1px solid #dce5ef;
+    border-radius:14px;
+    box-shadow:0 18px 42px rgba(15,35,60,.18);
+    animation:user-menu-in .14s ease-out
+}
+.dropdown-heading{padding:12px 12px 14px;border-bottom:1px solid var(--border);margin-bottom:5px}
+.dropdown-heading strong,.dropdown-heading small{display:block}
+.dropdown-heading strong{font-size:13px}
+.dropdown-heading small{margin-top:4px;color:var(--muted);font-size:11px}
+.user-dropdown a,.user-dropdown form button{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    width:100%;
+    padding:10px 11px;
+    border:0;
+    border-radius:8px;
+    background:transparent;
+    color:var(--text);
+    text-align:left;
+    text-decoration:none;
+    font:inherit;
+    font-size:13px;
+    cursor:pointer
+}
+.user-dropdown a:hover,.user-dropdown form button:hover{background:#f1f5f9;color:var(--blue)}
+.user-dropdown form{margin:0}
+.user-dropdown form button{color:#b42318}
+.user-dropdown a span,.user-dropdown form button span{width:16px;text-align:center;color:var(--muted)}
+.user-dropdown form button span{color:#b42318}
+.dropdown-divider{height:1px;background:var(--border);margin:5px 3px
+}
+@keyframes user-menu-in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
 .avatar{
     width:34px;
     height:34px;
@@ -182,6 +258,7 @@ body{
     place-items:center;
     font-weight:700
 }
+.user-menu-trigger .user-text{display:block}
 .user-text strong{
     display:block;
     font-size:12px
@@ -192,9 +269,21 @@ body{
     color:var(--muted);
     margin-top:3px
 }
-.user-menu>span{
-    color:var(--muted)
+.account-link{
+    display:inline-flex;
+    align-items:center;
+    padding:9px 12px;
+    border:1px solid var(--border);
+    border-radius:9px;
+    background:#fff;
+    color:var(--blue);
+    text-decoration:none;
+    font-size:12px;
+    font-weight:600;
+    white-space:nowrap
 }
+.logout-form{margin:0}.account-link{font-family:inherit;cursor:pointer}
+.account-link:hover{background:var(--blue2)}
 .menu-toggle{
     display:none
 }
