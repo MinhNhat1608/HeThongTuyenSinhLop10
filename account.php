@@ -30,7 +30,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['account_action'] ?? '') ==
     if (!preg_match('/^[a-zA-Z0-9._-]{4,50}$/', $username)) $errors[] = 'Tên đăng nhập gồm 4–50 ký tự chữ, số, dấu chấm, gạch ngang hoặc gạch dưới.';
     if (strlen($password) < 10 || !preg_match('/[A-Z]/', $password) || !preg_match('/[a-z]/', $password) || !preg_match('/[0-9]/', $password)) $errors[] = 'Mật khẩu cần ít nhất 10 ký tự, có chữ hoa, chữ thường và chữ số.';
     if ($password !== $confirm) $errors[] = 'Mật khẩu xác nhận không khớp.';
-    if ($isStaffCreation && !in_array($role, ['VT_SO', 'VT_THPT'], true)) $errors[] = 'Vai trò cán bộ không hợp lệ.';
+    if ($isStaffCreation && !in_array($role, ['VT_SO', 'VT_THPT', 'VT_THCS'], true)) $errors[] = 'Vai trò cán bộ không hợp lệ.';
     if (!$isStaffCreation) {
         $cccd = preg_replace('/\s+/', '', $_POST['cccd'] ?? '');
         $birth = $_POST['birth'] ?? '';
@@ -44,6 +44,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['account_action'] ?? '') ==
     }
     if ($isStaffCreation && $role === 'VT_THPT' && empty($_POST['high_school'])) $errors[] = 'Hãy gán cán bộ vào trường THPT phụ trách.';
     if ($isStaffCreation && $role === 'VT_THPT' && !in_array($_POST['high_school'] ?? '', array_column($highSchools, 'maTruongTHPT'), true)) $errors[] = 'Trường THPT đã chọn không hợp lệ.';
+    if ($isStaffCreation && $role === 'VT_THCS' && empty($_POST['middle_school'])) $errors[] = 'Hãy gán cán bộ vào trường THCS phụ trách.';
+    if ($isStaffCreation && $role === 'VT_THCS' && !in_array($_POST['middle_school'] ?? '', array_column($schools, 'maTruongTHCS'), true)) $errors[] = 'Trường THCS đã chọn không hợp lệ.';
     if (!$pdo) $errors[] = 'Cơ sở dữ liệu chưa kết nối nên chưa thể lưu tài khoản.';
 
     if (!$errors) {
@@ -57,6 +59,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['account_action'] ?? '') ==
             if ($isStaffCreation && $role === 'VT_THPT') {
                 $assignSchool = $pdo->prepare('INSERT INTO NGUOI_DUNG_TRUONG_THPT (maNguoiDung, maTruongTHPT) VALUES (?, ?)');
                 $assignSchool->execute([$userId, $_POST['high_school']]);
+            } elseif ($isStaffCreation && $role === 'VT_THCS') {
+                $assignThcs = $pdo->prepare('INSERT INTO NGUOI_DUNG_TRUONG_THCS (maNguoiDung, maTruongTHCS) VALUES (?, ?)');
+                $assignThcs->execute([$userId, $_POST['middle_school']]);
             } elseif (!$isStaffCreation) {
                 $candidateId = 'TS' . strtoupper(bin2hex(random_bytes(4)));
                 $candidate = $pdo->prepare('INSERT INTO THI_SINH (maThiSinh, cccdMaDinhDanh, hoTen, ngaySinh, gioiTinh, diaChi, maTruongTHCS, maNguoiDung) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
@@ -101,7 +106,8 @@ require __DIR__ . '/includes/header.php';
 <?php if ($isManager): ?><section class="account-panel"><h2>Tạo tài khoản cán bộ</h2><p>Chỉ cán bộ quản lý Sở mới thấy và sử dụng được chức năng này.</p><form class="account-form" method="post"><input type="hidden" name="csrf" value="<?= htmlspecialchars($_SESSION['csrf']) ?>"><input type="hidden" name="account_type" value="staff">
 <label>Họ và tên<input name="name" required maxlength="100"></label><label>Tên đăng nhập<input name="username" required maxlength="50" autocomplete="username"></label>
 <label>Mật khẩu tạm<input type="password" name="password" required minlength="10" autocomplete="new-password"></label><label>Xác nhận mật khẩu<input type="password" name="confirm_password" required minlength="10"></label>
-<label>Vai trò<select name="staff_role" id="staff-role"><option value="VT_THPT">Cán bộ tuyển sinh trường THPT</option><option value="VT_SO">Cán bộ quản lý Sở GD&amp;ĐT</option></select></label>
-<label id="school-field">Trường THPT<select name="high_school"><option value="">Chọn trường phụ trách</option><?php foreach ($highSchools as $s): ?><option value="<?= htmlspecialchars($s['maTruongTHPT']) ?>"><?= htmlspecialchars($s['tenTruong']) ?></option><?php endforeach; ?></select></label><div class="full"><button type="submit">Tạo tài khoản cán bộ</button></div></form></section><script>const role=document.getElementById('staff-role'),school=document.querySelector('#school-field select');function updateStaffFields(){school.required=role.value==='VT_THPT';document.getElementById('school-field').hidden=role.value!=='VT_THPT'}role.addEventListener('change',updateStaffFields);updateStaffFields();</script><?php endif; ?>
+<label>Vai trò<select name="staff_role" id="staff-role"><option value="VT_THPT">Cán bộ tuyển sinh trường THPT</option><option value="VT_THCS">Cán bộ Trường THCS</option><option value="VT_SO">Cán bộ quản lý Sở GD&amp;ĐT</option></select></label>
+<label id="school-field">Trường THPT<select name="high_school"><option value="">Chọn trường phụ trách</option><?php foreach ($highSchools as $s): ?><option value="<?= htmlspecialchars($s['maTruongTHPT']) ?>"><?= htmlspecialchars($s['tenTruong']) ?></option><?php endforeach; ?></select></label>
+<label id="thcs-field" hidden>Trường THCS<select name="middle_school"><option value="">Chọn trường THCS phụ trách</option><?php foreach ($schools as $s): ?><option value="<?= htmlspecialchars($s['maTruongTHCS']) ?>"><?= htmlspecialchars($s['tenTruong']) ?></option><?php endforeach; ?></select></label><div class="full"><button type="submit">Tạo tài khoản cán bộ</button></div></form></section><script>const role=document.getElementById('staff-role'),school=document.querySelector('#school-field select'),thcs=document.querySelector('#thcs-field select');function updateStaffFields(){school.required=role.value==='VT_THPT';document.getElementById('school-field').hidden=role.value!=='VT_THPT';thcs.required=role.value==='VT_THCS';document.getElementById('thcs-field').hidden=role.value!=='VT_THCS';}role.addEventListener('change',updateStaffFields);updateStaffFields();</script><?php endif; ?>
 <?php if ($isManager): ?><section class="account-panel"><h2>Tài khoản trong hệ thống</h2><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse"><thead><tr><th style="text-align:left;padding:10px">Người dùng</th><th style="text-align:left;padding:10px">Vai trò / Trường</th><th style="text-align:left;padding:10px">Trạng thái</th><th></th></tr></thead><tbody><?php foreach ($managedUsers as $managed): ?><tr style="border-top:1px solid var(--border)"><td style="padding:10px"><?= htmlspecialchars($managed['hoTen']) ?><br><small><?= htmlspecialchars($managed['tenDangNhap']) ?></small></td><td style="padding:10px"><?= htmlspecialchars($managed['tenVaiTro'] ?? 'Chưa gán') ?><?= $managed['tenTruong'] ? '<br>' . htmlspecialchars($managed['tenTruong']) : '' ?></td><td style="padding:10px"><?= htmlspecialchars($managed['trangThaiTaiKhoan']) ?></td><td style="padding:10px"><?php if ($managed['trangThaiTaiKhoan'] !== 'Hoạt động'): ?><form method="post"><input type="hidden" name="csrf" value="<?= htmlspecialchars($_SESSION['csrf']) ?>"><input type="hidden" name="account_action" value="unlock"><input type="hidden" name="user_id" value="<?= htmlspecialchars($managed['maNguoiDung']) ?>"><button type="submit">Mở khóa</button></form><?php endif; ?></td></tr><?php endforeach; ?></tbody></table></div></section><?php endif; ?>
 <?php require __DIR__ . '/includes/footer.php'; ?>
