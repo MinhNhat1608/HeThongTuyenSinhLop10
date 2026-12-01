@@ -98,10 +98,26 @@
 <a href="<?= $baseUrl ?>login.php"><span>⇄</span> Đổi tài khoản</a>
 <?php if (($_SESSION['vaiTro'] ?? '') === 'VT_SO'): ?><a href="<?= $baseUrl ?>account.php"><span>♙</span> Quản lý tài khoản</a><?php endif; ?>
 <div class="dropdown-divider"></div>
-<form action="<?= $baseUrl ?>logout.php" method="post"><input type="hidden" name="csrf" value="<?= htmlspecialchars($_SESSION['csrf'] ?? '') ?>"><button type="submit"><span>↪</span> Đăng xuất</button></form>
+<form action="<?= $baseUrl ?>logout.php" method="post" id="logoutForm"><input type="hidden" name="csrf" value="<?= htmlspecialchars($_SESSION['csrf'] ?? '') ?>"><input type="hidden" name="confirmed" value="1"><button type="button" id="logoutTrigger"><span>↪</span> Đăng xuất</button></form>
 </div>
 </details>
 <?php else: ?><a class="account-link" href="<?= $baseUrl ?>login.php">Đăng nhập</a><?php endif; ?>
 </div>
 </header>
+<?php if (isset($_SESSION['maNguoiDung'])): ?>
+<div class="modal-backdrop" id="logoutConfirmModal" role="dialog" aria-modal="true" aria-labelledby="logoutModalTitle" hidden>
+  <div class="modal-dialog">
+    <h2 id="logoutModalTitle">Xác nhận đăng xuất</h2>
+    <p>Bạn có chắc chắn muốn kết thúc phiên làm việc và đăng xuất khỏi hệ thống không?</p>
+    <div class="modal-actions">
+      <button type="button" class="btn-modal-cancel" id="logoutCancelBtn">Hủy</button>
+      <button type="button" class="btn-modal-danger" id="logoutConfirmBtn">Xác nhận đăng xuất</button>
+    </div>
+  </div>
+</div>
+<?php endif; ?>
     <section class="page-content">
+<?php if (!empty($_SESSION['logout_error'])): ?>
+  <div class="global-alert-error"><?= htmlspecialchars($_SESSION['logout_error']) ?></div>
+  <?php unset($_SESSION['logout_error']); ?>
+<?php endif; ?>
