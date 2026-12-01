@@ -81,7 +81,7 @@ if (!isset($_SESSION['maNguoiDung']) && !in_array($requestedPage, $publicPages, 
     exit;
 }
 $requiredRoles = [
-    'module1.php' => ['VT_SO', 'VT_TS'],
+    'module1.php' => ['VT_SO', 'VT_THCS', 'VT_TS'],
     'module2.php' => ['VT_SO'],
     'module3.php' => ['VT_SO'],
     'module4.php' => ['VT_SO'],
@@ -98,6 +98,7 @@ $currentUser = $_SESSION['user'] ?? [
 if (isset($_SESSION['hoTen'], $_SESSION['vaiTro'])) {
     $currentUser = ['name' => $_SESSION['hoTen'], 'role' => [
         'VT_SO' => 'Cán bộ quản lý Sở GD&ĐT',
+        'VT_THCS' => 'Cán bộ Trường THCS',
         'VT_THPT' => 'Cán bộ tuyển sinh trường',
         'VT_TS' => 'Thí sinh',
     ][$_SESSION['vaiTro']] ?? $_SESSION['vaiTro']];
