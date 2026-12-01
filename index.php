@@ -110,7 +110,7 @@
 </div>
 </div>
 <div class="quick-links">
-<?php if (in_array($_SESSION['vaiTro'] ?? '', ['VT_SO', 'VT_THCS', 'VT_TS'], true)): ?>
+<?php if (in_array($_SESSION['vaiTro'] ?? '', ['VT_SO', 'VT_TS'], true)): ?>
 <a href="modules/module1/index.php">
 <span>📋</span>
 <div>
