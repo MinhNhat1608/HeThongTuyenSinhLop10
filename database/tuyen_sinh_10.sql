@@ -1,9 +1,8 @@
--- TUYEN SINH 10 - DATABASE DUNG CHUNG CHO TOAN BO NHOM
--- File tong hop tu cac schema module. Khong sua truc tiep file nay.
--- De cap nhat, sua file schema module tuong ung roi chay build_team_shared_schema.ps1.
--- Import file nay vao phpMyAdmin de tao database tuyen_sinh_10 va seed du lieu test.
+-- DATABASE CHUAN DUNG CHUNG CHO MODULE 1-5 - tuyen_sinh_10
+-- Import duy nhat file nay tren phpMyAdmin de tao database va du lieu kiem thu.
+-- Tat ca module ket noi MySQL qua includes/config.php.
 
--- >>> BEGIN module5_schema_seed.sql
+
 -- ============================================================================
 -- HỆ THỐNG QUẢN LÝ TUYỂN SINH LỚP 10 - CSDL CHUẨN THEO ĐẶC TẢ MỤC 6
 -- Tương thích MySQL 8.0+ / MariaDB 10.4+ (XAMPP)
@@ -817,11 +816,9 @@ FROM DANH_SACH_TRUNG_TUYEN ds
 JOIN HO_SO_DU_THI hs ON hs.maKyThi=ds.maKyThi
 JOIN KET_QUA_XET_TUYEN kq ON kq.maHoSo=hs.maHoSo AND kq.maTruongTrungTuyen=ds.maTruongTHPT
 WHERE kq.ketQua='Trúng tuyển' AND kq.trangThai='Đã phê duyệt';
--- <<< END module5_schema_seed.sql
--- >>> BEGIN module1_schema_seed.sql
 -- ============================================================================
 -- MODULE 1: HỒ SƠ & NGUYỆN VỌNG - BỔ SUNG SCHEMA & DỮ LIỆU MẪU
--- Chạy sau database/module5_schema_seed.sql (tương thích MySQL 8.0+ / MariaDB 10.4+)
+-- Phần này được cài cùng các module khác qua database/tuyen_sinh_10.sql.
 -- ============================================================================
 USE tuyen_sinh_10;
 
@@ -890,11 +887,9 @@ INSERT IGNORE INTO KET_QUA_HOC_TAP (maKetQuaHocTap, maThiSinh, namHoc, diemHocTa
 ('KQHT04', 'TS04', '2025-2026', 7.90, 'Khá'),
 ('KQHT05', 'TS05', '2025-2026', 7.50, 'Khá'),
 ('KQHT06', 'TS06', '2025-2026', 6.80, 'Khá');
--- <<< END module1_schema_seed.sql
--- >>> BEGIN module2_schema_seed.sql
 -- ============================================================================
 -- MODULE 2: TỔ CHỨC KỲ THI - BỔ SUNG SCHEMA & DỮ LIỆU MẪU
--- Chạy sau database/module5_schema_seed.sql trên CSDL tuyen_sinh_10.
+-- Phần này được cài cùng các module khác qua database/tuyen_sinh_10.sql.
 -- Tương thích MySQL 8.0+ / MariaDB 10.4+ (XAMPP)
 -- ============================================================================
 USE tuyen_sinh_10;
@@ -1085,11 +1080,9 @@ INSERT IGNORE INTO HO_SO_DU_THI (maHoSo, maThiSinh, maKyThi, ngayLap, trangThai,
 ('HS16', 'TS16', 'KT2027', '2027-05-11', 'Đã duyệt', '2027-05-12', NULL),
 ('HS17', 'TS17', 'KT2027', '2027-05-11', 'Đã duyệt', '2027-05-12', NULL),
 ('HS18', 'TS18', 'KT2027', '2027-05-11', 'Đã duyệt', '2027-05-12', NULL);
--- <<< END module2_schema_seed.sql
--- >>> BEGIN module3_schema_seed.sql
 -- ============================================================================
 -- MODULE 3: CÔNG TÁC CHẤM THI - BỔ SUNG SCHEMA & DỮ LIỆU MẪU
--- Chạy sau database/module5_schema_seed.sql trên CSDL tuyen_sinh_10.
+-- Phần này được cài cùng các module khác qua database/tuyen_sinh_10.sql.
 -- ============================================================================
 SET NAMES utf8mb4;
 USE tuyen_sinh_10;
@@ -1250,9 +1243,7 @@ INSERT IGNORE INTO CAN_BO_CHAM_THI (maCBCT, hoTen, donVi, maMon, vaiTro, trinhDo
 ('CB016', 'Phạm Thị Sen', 'THPT Gia Định', 'MON_ANH', 'Giám khảo', 'Thạc sĩ', 'Khả dụng'),
 ('CB017', 'Võ Văn Tâm', 'THPT Phú Nhuận', 'MON_ANH', 'Giám khảo', 'Cử nhân', 'Khả dụng'),
 ('CB018', 'Đỗ Thị Uyên', 'THPT Gia Định', 'MON_ANH', 'Giám khảo', 'Cử nhân', 'Khả dụng');
--- <<< END module3_schema_seed.sql
--- >>> BEGIN module4.sql
--- MODULE 4 - DUNG CHUNG tuyen_sinh_10 - CHI KIEM THU LOCALHOST. Import module5_schema_seed.sql TRUOC.
+-- MODULE 4 - dung chung MySQL tuyen_sinh_10; schema va du lieu test nam trong file tong hop nay.
 -- Khong tao database moi; khong DROP, khong ghi de diem da cap nhat.
 -- Bo sung hai tai khoan test vao database dang nhap chung; khong ghi de tai khoan cu.
 -- CHI CHAY TREN MYSQL LOCAL DE KIEM THU. Tao 2 tai khoan can bo chung.
@@ -1503,4 +1494,3 @@ GROUP BY n.tenDangNhap,t.soBaoDanh,t.maNguoiDung,k.daCongBo,k.diemUuTien
 ORDER BY t.soBaoDanh;
 SELECT n.tenDangNhap,p.vaiTro FROM M4_PHAN_QUYEN p
 JOIN tuyen_sinh_10.NGUOI_DUNG n ON n.maNguoiDung COLLATE utf8mb4_unicode_ci = p.maNguoiDung COLLATE utf8mb4_unicode_ci;
--- <<< END module4.sql

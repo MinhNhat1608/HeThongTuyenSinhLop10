@@ -40,10 +40,10 @@ function databaseConnectionHint(?Throwable $error = null): string
     }
     $detail = $error ? $error->getMessage() : '';
     if (stripos($detail, 'Unknown database') !== false) {
-        return 'Chưa có CSDL tuyen_sinh_10. Import database/team_shared_schema_seed.sql trong phpMyAdmin.';
+        return 'Chưa có CSDL tuyen_sinh_10. Import database/tuyen_sinh_10.sql trong phpMyAdmin.';
     }
     if (stripos($detail, "doesn't exist") !== false || stripos($detail, 'Base table or view not found') !== false) {
-        return 'CSDL đang thiếu bảng hoặc view theo schema chung. Xem database/README.md; import database/team_shared_schema_seed.sql cho máy mới hoặc chạy migration dành cho CSDL cũ.';
+        return 'CSDL đang thiếu bảng hoặc view theo schema chung. Xem database/README.md; import database/tuyen_sinh_10.sql cho máy mới hoặc chạy migration dành cho CSDL cũ.';
     }
     if (stripos($detail, 'Access denied') !== false) {
         return 'MySQL từ chối đăng nhập. Kiểm tra DB_USER và DB_PASS trong includes/config.php hoặc biến môi trường.';

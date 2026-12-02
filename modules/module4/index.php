@@ -226,7 +226,7 @@ try {
     error_log('Module4: ' . $ex->getMessage());
 
             $error = 'Không kết nối được database tuyen_sinh_10.
-              Kiểm tra MySQL và import database/team_shared_schema_seed.sql.';
+              Kiểm tra MySQL và import database/tuyen_sinh_10.sql.';
 }
 
 // Kiểm tra quyền thực hiện chức năng
