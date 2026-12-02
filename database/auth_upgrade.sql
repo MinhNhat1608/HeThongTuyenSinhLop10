@@ -2,20 +2,20 @@
 -- Schema va phan xac thuc hien duoc quan ly tap trung trong module5_schema_seed.sql.
 -- Huong dan chuyen database cu: database/README.md va standardize_existing_db.sql.
 CREATE TABLE IF NOT EXISTS VAI_TRO (
-    maVaiTro VARCHAR(10) PRIMARY KEY,
+    maVaiTro VARCHAR(20) PRIMARY KEY,
     tenVaiTro VARCHAR(100) NOT NULL UNIQUE,
     moTa VARCHAR(255) NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS QUYEN (
-    maQuyen VARCHAR(10) PRIMARY KEY,
+    maQuyen VARCHAR(20) PRIMARY KEY,
     tenQuyen VARCHAR(100) NOT NULL UNIQUE,
     moTa VARCHAR(255) NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS VAI_TRO_QUYEN (
-    maVaiTro VARCHAR(10) NOT NULL,
-    maQuyen VARCHAR(10) NOT NULL,
+    maVaiTro VARCHAR(20) NOT NULL,
+    maQuyen VARCHAR(20) NOT NULL,
     PRIMARY KEY (maVaiTro, maQuyen),
     CONSTRAINT fk_auth_vtq_role FOREIGN KEY (maVaiTro) REFERENCES VAI_TRO(maVaiTro),
     CONSTRAINT fk_auth_vtq_permission FOREIGN KEY (maQuyen) REFERENCES QUYEN(maQuyen)
@@ -23,7 +23,7 @@ CREATE TABLE IF NOT EXISTS VAI_TRO_QUYEN (
 
 CREATE TABLE IF NOT EXISTS NGUOI_DUNG_VAI_TRO (
     maNguoiDung VARCHAR(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-    maVaiTro VARCHAR(10) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
+    maVaiTro VARCHAR(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
     PRIMARY KEY (maNguoiDung, maVaiTro),
     CONSTRAINT fk_auth_user_role_user FOREIGN KEY (maNguoiDung) REFERENCES NGUOI_DUNG(maNguoiDung),
     CONSTRAINT fk_auth_user_role_role FOREIGN KEY (maVaiTro) REFERENCES VAI_TRO(maVaiTro)

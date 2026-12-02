@@ -225,9 +225,8 @@ try {
 
     error_log('Module4: ' . $ex->getMessage());
 
-    $error = 'Không kết nối được CSDL Module 4.
-              Kiểm tra MySQL và các bảng M4_
-              trong database tuyen_sinh_10.';
+            $error = 'Không kết nối được database tuyen_sinh_10.
+              Kiểm tra MySQL và import database/team_shared_schema_seed.sql.';
 }
 
 // Kiểm tra quyền thực hiện chức năng

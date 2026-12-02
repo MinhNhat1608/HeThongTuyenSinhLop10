@@ -23,8 +23,8 @@ INSERT IGNORE INTO VAI_TRO_QUYEN (maVaiTro, maQuyen) VALUES
 
 -- 2. Gán cán bộ Trường THCS vào trường phụ trách
 CREATE TABLE IF NOT EXISTS NGUOI_DUNG_TRUONG_THCS (
-    maNguoiDung VARCHAR(10) PRIMARY KEY,
-    maTruongTHCS VARCHAR(10) NOT NULL,
+    maNguoiDung VARCHAR(20) PRIMARY KEY,
+    maTruongTHCS VARCHAR(20) COLLATE utf8mb4_general_ci NOT NULL,
     CONSTRAINT fk_ndthcs_nd FOREIGN KEY (maNguoiDung) REFERENCES NGUOI_DUNG(maNguoiDung),
     CONSTRAINT fk_ndthcs_thcs FOREIGN KEY (maTruongTHCS) REFERENCES TRUONG_THCS(maTruongTHCS)
 ) ENGINE=InnoDB;
