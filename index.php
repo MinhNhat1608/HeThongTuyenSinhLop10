@@ -114,8 +114,8 @@
 <a href="modules/module1/index.php">
 <span>📋</span>
 <div>
-<b>Hồ sơ & Nguyện vọng</b>
-<small>Hồ sơ thí sinh, đăng ký NV</small>
+<b><?= htmlspecialchars(match ($_SESSION['vaiTro'] ?? '') { 'VT_SO' => 'Phân bổ chỉ tiêu', 'VT_THCS' => 'Lập hồ sơ dự thi', default => 'Hồ sơ & Nguyện vọng' }) ?></b>
+<small><?= htmlspecialchars(match ($_SESSION['vaiTro'] ?? '') { 'VT_SO' => 'Quản lý chỉ tiêu tuyển sinh cấp Sở', 'VT_THCS' => 'Tiếp nhận hồ sơ và cấp tài khoản thí sinh', default => 'Đăng ký và điều chỉnh nguyện vọng' }) ?></small>
 </div>
 <span class="arrow">→</span>
 </a>

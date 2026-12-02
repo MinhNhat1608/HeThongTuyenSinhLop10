@@ -26,7 +26,7 @@
 <div class="sidebar-label">MODULE NGHIỆP VỤ</div>
 <?php if (in_array($_SESSION['vaiTro'] ?? '', ['VT_SO', 'VT_THCS', 'VT_TS'], true)): ?>
 <a class="nav-link <?= $currentPage==='module1'?'active':'' ?>" href="<?= $baseUrl ?>modules/module1/index.php">
-<span class="nav-icon">📋</span>Hồ sơ & Nguyện vọng</a>
+<span class="nav-icon">📋</span><?= htmlspecialchars(match ($_SESSION['vaiTro'] ?? '') { 'VT_SO' => 'Quản lý chỉ tiêu', 'VT_THCS' => 'Lập hồ sơ dự thi', default => 'Hồ sơ & Nguyện vọng' }) ?></a>
 <?php endif; ?>
 <?php if (($_SESSION['vaiTro'] ?? '') === 'VT_SO'): ?>
 <a class="nav-link <?= $currentPage==='module2'?'active':'' ?>" href="<?= $baseUrl ?>modules/module2/index.php">

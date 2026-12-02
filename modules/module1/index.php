@@ -2,8 +2,12 @@
 require_once __DIR__ . '/../../includes/config.php';
 
 $currentPage = 'module1';
-$pageTitle = 'Hồ sơ & Nguyện vọng';
 $currentRole = $_SESSION['vaiTro'] ?? '';
+$pageTitle = match ($currentRole) {
+    'VT_SO' => 'Phân bổ chỉ tiêu tuyển sinh',
+    'VT_THCS' => 'Lập hồ sơ dự thi',
+    default => 'Hồ sơ & Nguyện vọng',
+};
 
 if (!empty($_REQUEST['uc'])) {
     require __DIR__ . '/views.php';
@@ -11,21 +15,13 @@ if (!empty($_REQUEST['uc'])) {
 }
 
 if ($currentRole === 'VT_SO') {
-    $pageDescription = 'Quản lý chỉ tiêu tuyển sinh cấp Sở và theo dõi tiếp nhận hồ sơ dự thi.';
-    $features = [
-        [
-            'title' => 'Phân bổ chỉ tiêu tuyển sinh',
-            'desc' => 'Thiết lập, kiểm tra sức chứa và phê duyệt chỉ tiêu theo trường THPT.',
-            'icon' => '🎯',
-            'href' => '?uc=phan-bo',
-        ],
-        [
-            'title' => 'Lập hồ sơ dự thi',
-            'desc' => 'Nhập danh sách học sinh từ Excel, tạo hồ sơ dự thi và cấp tài khoản thí sinh.',
-            'icon' => '📥',
-            'href' => '?uc=lap-ho-so',
-        ],
-    ];
+    $pageDescription = 'Chức năng của Sở GD&ĐT: thiết lập, kiểm tra và phê duyệt chỉ tiêu theo trường THPT.';
+    $features = [[
+        'title' => 'Phân bổ chỉ tiêu tuyển sinh',
+        'desc' => 'Thiết lập, kiểm tra sức chứa và phê duyệt chỉ tiêu theo trường THPT.',
+        'icon' => '🎯',
+        'href' => '?uc=phan-bo',
+    ]];
 } elseif ($currentRole === 'VT_THCS') {
     $pageDescription = 'Tiếp nhận danh sách học sinh lớp 9 từ Excel, lập hồ sơ dự thi và cấp tài khoản thí sinh.';
     $features = [
