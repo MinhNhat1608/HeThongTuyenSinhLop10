@@ -18,91 +18,12 @@ $userPerms = [];
 $dbError = null;
 
 try {
-<<<<<<< HEAD
     $pdo = getModule4PDO();
     $ctrlPhanQuyen = new Ctrl_PhanQuyen($pdo);
     $auth = $ctrlPhanQuyen->LayQuyenCuaNguoiDung($currentUserId);
     $userPerms = $auth['quyen'];
 } catch (Throwable $e) {
     $dbError = 'Không kết nối được cơ sở dữ liệu: ' . databaseConnectionHint($e);
-=======
-
-    // Sử dụng kết nối database chung của nhóm
-
-    $db = getDatabaseConnection();
-
-    $main = $db;
-
-    // Lấy quyền nghiệp vụ của Module 4
-
-    $assigned = $db->query(
-        "SELECT maNguoiDung, vaiTro
-         FROM M4_PHAN_QUYEN"
-    )->fetchAll(PDO::FETCH_KEY_PAIR);
-
-    // Lấy tài khoản từ bảng NGUOI_DUNG chung
-
-    $sql = "SELECT
-                n.maNguoiDung,
-                n.tenDangNhap,
-                n.hoTen,
-                n.trangThaiTaiKhoan,
-                v.maVaiTro
-
-            FROM NGUOI_DUNG n
-
-            JOIN NGUOI_DUNG_VAI_TRO v
-                ON v.maNguoiDung = n.maNguoiDung
-
-            WHERE v.maVaiTro IN ('VT_SO', 'VT_TS')
-
-            ORDER BY n.maNguoiDung";
-
-    $accounts = $main->query($sql)->fetchAll();
-
-    foreach ($accounts as $a) {
-
-        $id = $a['maNguoiDung'];
-        $r = $a['maVaiTro'];
-
-        if (isset($users[$id]) && $r !== 'VT_SO') {
-            continue;
-        }
-
-        $a['role'] = $r === 'VT_TS'
-            ? 'thisinh'
-            : ($assigned[$id] ?? 'none');
-
-        $users[$id] = $a;
-    }
-
-    // Kiểm tra vai trò của tài khoản đang đăng nhập
-
-    foreach ($accounts as $a) {
-
-        if (
-            $a['maNguoiDung'] === $uid
-            && $a['maVaiTro'] === $baseRole
-            && $a['trangThaiTaiKhoan'] === 'Hoạt động'
-        ) {
-
-            $role = $baseRole === 'VT_TS'
-                ? 'thisinh'
-                : ($assigned[$uid] ?? 'none');
-
-            $can = $rights[$role] ?? [];
-
-            break;
-        }
-    }
-
-} catch (Throwable $ex) {
-
-    error_log('Module4: ' . $ex->getMessage());
-
-            $error = 'Không kết nối được database tuyen_sinh_10.
-              Kiểm tra MySQL và import database/tuyen_sinh_10.sql.';
->>>>>>> origin/main
 }
 
 $catalog = [

@@ -33,11 +33,8 @@
 <span class="nav-icon">🏫</span>Tổ chức kỳ thi</a>
 <a class="nav-link <?= $currentPage==='module3'?'active':'' ?>" href="<?= $baseUrl ?>modules/module3/index.php">
 <span class="nav-icon">📝</span>Công tác chấm thi</a>
-<<<<<<< HEAD
 <?php endif; ?>
 <?php if (in_array($_SESSION['vaiTro'] ?? '', ['VT_SO', 'VT_HDT', 'VT_HDPK'], true)): ?>
-=======
->>>>>>> origin/main
 <a class="nav-link <?= $currentPage==='module4'?'active':'' ?>" href="<?= $baseUrl ?>modules/module4/index.php">
 <span class="nav-icon">📊</span>Điểm & Phúc khảo</a>
 <?php endif; ?>
