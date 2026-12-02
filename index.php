@@ -137,6 +137,8 @@
 </div>
 <span class="arrow">→</span>
 </a>
+<?php endif; ?>
+<?php if (in_array($_SESSION['vaiTro'] ?? '', ['VT_SO', 'VT_HDT', 'VT_HDPK'], true)): ?>
 <a href="modules/module4/index.php">
 <span>📊</span>
 <div>
