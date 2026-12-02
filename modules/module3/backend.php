@@ -386,7 +386,7 @@ if ($db) {
         error_log($e->getMessage());
         $hint = databaseConnectionHint($e);
         if (stripos($e->getMessage(), 'CHAM_THI') !== false) {
-            $hint = 'Chưa có bảng của Module 3. Chạy database/module3_cham_thi.sql trong phpMyAdmin.';
+            $hint = 'Chưa có bảng của Module 3. Import database/tuyen_sinh_10.sql trong phpMyAdmin.';
         }
         $errors[] = $hint;
     }

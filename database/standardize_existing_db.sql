@@ -1,4 +1,4 @@
--- Chuyen CSDL legacy cua nhom ve schema chuan trong module5_schema_seed.sql.
+-- Chuyen CSDL legacy cua nhom ve schema chuan trong database/tuyen_sinh_10.sql.
 -- Sao luu CSDL truoc khi chay. Script giu lai ban ghi va chi doi ten/bo sung cot.
 USE tuyen_sinh_10;
 SET FOREIGN_KEY_CHECKS = 0;
@@ -97,4 +97,4 @@ ALTER TABLE BAO_CAO_THONG_KE CHANGE nguoiTao maNguoiTao VARCHAR(20) NOT NULL,
     DROP COLUMN maKyThi, DROP COLUMN maTruongTHPT, DROP COLUMN dinhDang;
 
 SET FOREIGN_KEY_CHECKS = 1;
--- Chay tiep database/module5_schema_seed.sql de tao bang/thuat toan/view chuan con thieu.
+-- Chay tiep database/tuyen_sinh_10.sql de tao bang/thuat toan/view chuan con thieu.
