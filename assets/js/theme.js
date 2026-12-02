@@ -48,3 +48,38 @@ if (userMenu && userMenuTrigger) {
   });
 }
 
+const logoutTrigger = document.getElementById('logoutTrigger');
+const logoutModal = document.getElementById('logoutConfirmModal');
+const logoutCancelBtn = document.getElementById('logoutCancelBtn');
+const logoutConfirmBtn = document.getElementById('logoutConfirmBtn');
+const logoutForm = document.getElementById('logoutForm');
+
+if (logoutTrigger && logoutModal && logoutCancelBtn && logoutConfirmBtn && logoutForm) {
+  const closeLogoutModal = () => {
+    logoutModal.hidden = true;
+    logoutTrigger.focus();
+  };
+
+  logoutTrigger.addEventListener('click', () => {
+    if (userMenu) userMenu.open = false;
+    logoutModal.hidden = false;
+    logoutConfirmBtn.focus();
+  });
+
+  logoutCancelBtn.addEventListener('click', closeLogoutModal);
+
+  logoutConfirmBtn.addEventListener('click', () => {
+    logoutForm.submit();
+  });
+
+  logoutModal.addEventListener('click', (event) => {
+    if (event.target === logoutModal) closeLogoutModal();
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !logoutModal.hidden) {
+      closeLogoutModal();
+    }
+  });
+}
+

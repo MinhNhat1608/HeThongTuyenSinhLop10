@@ -3,6 +3,9 @@ require_once __DIR__ . '/includes/config.php';
 $error = '';
 $notice = $_SESSION['register_success'] ?? '';
 unset($_SESSION['register_success']);
+if ($notice === '' && ($_GET['logged_out'] ?? '') === '1') {
+    $notice = 'Đăng xuất thành công. Phiên làm việc đã được kết thúc an toàn.';
+}
 if (empty($_SESSION['csrf'])) $_SESSION['csrf'] = bin2hex(random_bytes(32));
 $databaseHint = '';
 try { getDatabaseConnection(); } catch (Throwable $e) { $databaseHint = databaseConnectionHint($e); }

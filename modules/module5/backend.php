@@ -66,18 +66,35 @@ class DK_PheDuyetKQTS {
             $thieu[] = "Chưa có hồ sơ dự thi nào ở trạng thái 'Đã duyệt' cho kỳ thi này.";
         }
 
-        // 2. kiemTraDiemThiChinhThuc() - Kiểm tra tất cả bài thi đã có điểm chốt (3 môn cơ bản)
+        // Số môn phải thi lấy theo lịch của kỳ tuyển sinh đang chọn.
+        $stmtSoMon = $this->db->prepare(
+            "SELECT COUNT(DISTINCT maMon) FROM CA_THI WHERE maKyThi = ? AND maMon IS NOT NULL"
+        );
+        $stmtSoMon->execute([$maKyThi]);
+        $soMonCanCo = (int)$stmtSoMon->fetchColumn();
+        if ($soMonCanCo === 0) {
+            $thieu[] = 'Kỳ thi chưa được xếp lịch môn thi.';
+        }
+
+        // Kiểm tra tất cả bài thi của từng hồ sơ đã có điểm chốt.
         $stmtDiem = $this->db->prepare("
-            SELECT COUNT(*) FROM (
-                SELECT hs.maHoSo
-                FROM HO_SO_DU_THI hs
-                LEFT JOIN PHAN_BO_THI_SINH pb ON pb.maHoSo = hs.maHoSo
-                LEFT JOIN BAI_THI bt ON bt.maPhanBo = pb.maPhanBo
-                LEFT JOIN DIEM_THI dt ON dt.maBaiThi = bt.maBaiThi AND dt.trangThai = 'Đã chốt'
-                WHERE hs.maKyThi = ? AND hs.trangThai = 'Đã duyệt'
-                GROUP BY hs.maHoSo
-                HAVING COUNT(DISTINCT CASE WHEN dt.maDiemThi IS NOT NULL THEN bt.maMon END) < 3
-            ) AS ho_so_thieu_diem
+            SELECT COUNT(*)
+            FROM HO_SO_DU_THI hs
+            WHERE hs.maKyThi = ? AND hs.trangThai = 'Đã duyệt'
+              AND EXISTS (
+                  SELECT 1
+                  FROM CA_THI ca
+                  WHERE ca.maKyThi = hs.maKyThi AND ca.maMon IS NOT NULL
+                    AND NOT EXISTS (
+                        SELECT 1
+                        FROM PHAN_BO_THI_SINH pb
+                        JOIN BAI_THI bt ON bt.maPhanBo = pb.maPhanBo
+                        JOIN DIEM_THI dt ON dt.maBaiThi = bt.maBaiThi
+                        WHERE pb.maHoSo = hs.maHoSo
+                          AND bt.maMon = ca.maMon
+                          AND dt.trangThai = 'Đã chốt'
+                    )
+              )
         ");
         $stmtDiem->execute([$maKyThi]);
         $hoSoThieuDiem = (int)$stmtDiem->fetchColumn();
@@ -101,7 +118,23 @@ class DK_PheDuyetKQTS {
         }
 
         // 4. Kiểm tra có chỉ tiêu được duyệt cho từng trường/hệ đã đăng ký.
-        $stmtCT = $this->db->prepare("\n            SELECT COUNT(*)\n            FROM NGUYEN_VONG nv\n            JOIN HO_SO_DU_THI hs ON hs.maHoSo=nv.maHoSo\n            WHERE hs.maKyThi=? AND nv.trangThai='Đã xác nhận'\n              AND NOT EXISTS (\n                  SELECT 1 FROM CHI_TIEU_TUYEN_SINH ct\n                  JOIN KE_HOACH_TUYEN_SINH kh ON kh.maKeHoach=ct.maKeHoach\n                  JOIN KY_THI kt ON kt.maKyThi=hs.maKyThi AND YEAR(kt.ngayBatDau)=kh.namTuyenSinh\n                  WHERE ct.maTruongTHPT=nv.maTruongTHPT\n                    AND ct.maHeXetTuyen=nv.maHeXetTuyen\n                    AND ct.trangThaiPheDuyet='Đã phê duyệt'\n              )\n        ");
+        $stmtCT = $this->db->prepare("
+            SELECT COUNT(DISTINCT hs.maHoSo)
+            FROM NGUYEN_VONG nv
+            JOIN HO_SO_DU_THI hs ON hs.maHoSo = nv.maHoSo
+            WHERE hs.maKyThi = ? AND nv.trangThai = 'Đã xác nhận'
+              AND NOT EXISTS (
+                  SELECT 1
+                  FROM CHI_TIEU_TUYEN_SINH ct
+                  JOIN KE_HOACH_TUYEN_SINH kh ON kh.maKeHoach = ct.maKeHoach
+                  JOIN KY_THI kt ON kt.maKyThi = hs.maKyThi
+                               AND YEAR(kt.ngayBatDau) = kh.namTuyenSinh
+                  WHERE ct.maTruongTHPT = nv.maTruongTHPT
+                    AND ct.maHeXetTuyen = nv.maHeXetTuyen
+                    AND kh.trangThai = 'Đã ban hành'
+                    AND ct.trangThaiPheDuyet = 'Đã phê duyệt'
+              )
+        ");
         $stmtCT->execute([$maKyThi]);
         $hoSoThieuChiTieu = (int)$stmtCT->fetchColumn();
         if ($hoSoThieuChiTieu > 0) {
@@ -151,11 +184,14 @@ class DK_PheDuyetKQTS {
 
             // Lấy chỉ tiêu đã phê duyệt theo (maTruongTHPT, maHeXetTuyen)
             $stmtChiTieu = $this->db->prepare("
-                SELECT ct.maTruongTHPT, ct.maHeXetTuyen, ct.soLuongChiTieu
+                SELECT ct.maTruongTHPT, ct.maHeXetTuyen,
+                       SUM(ct.soLuongChiTieu) AS soLuongChiTieu
                 FROM CHI_TIEU_TUYEN_SINH ct
                 JOIN KE_HOACH_TUYEN_SINH kh ON ct.maKeHoach = kh.maKeHoach
                 JOIN KY_THI kt ON YEAR(kt.ngayBatDau) = kh.namTuyenSinh
-                WHERE kt.maKyThi = ? AND ct.trangThaiPheDuyet = 'Đã phê duyệt'
+                WHERE kt.maKyThi = ? AND kh.trangThai = 'Đã ban hành'
+                  AND ct.trangThaiPheDuyet = 'Đã phê duyệt'
+                GROUP BY ct.maTruongTHPT, ct.maHeXetTuyen
             ");
             $stmtChiTieu->execute([$maKyThi]);
             $chiTieuConLai = [];
@@ -316,17 +352,29 @@ class DK_PheDuyetKQTS {
 
         $stmtTheoTruong = $this->db->prepare("
             SELECT thpt.maTruongTHPT, thpt.tenTruong,
-                   COALESCE(SUM(ct.soLuongChiTieu), 0) AS tongChiTieu,
-                   COUNT(kq.maKetQua) AS soTrungTuyen
+                   COALESCE(ct.tongChiTieu, 0) AS tongChiTieu,
+                   COALESCE(kq.soTrungTuyen, 0) AS soTrungTuyen
             FROM TRUONG_THPT thpt
-            LEFT JOIN KE_HOACH_TUYEN_SINH kh ON kh.trangThai = 'Đã ban hành'
-            LEFT JOIN CHI_TIEU_TUYEN_SINH ct ON ct.maTruongTHPT = thpt.maTruongTHPT AND ct.maKeHoach = kh.maKeHoach AND ct.trangThaiPheDuyet = 'Đã phê duyệt'
-            LEFT JOIN HO_SO_DU_THI hs ON hs.maKyThi = ?
-            LEFT JOIN KET_QUA_XET_TUYEN kq ON kq.maHoSo = hs.maHoSo AND kq.maTruongTrungTuyen = thpt.maTruongTHPT AND kq.ketQua = 'Trúng tuyển'
-            GROUP BY thpt.maTruongTHPT, thpt.tenTruong
+            LEFT JOIN (
+                SELECT ct.maTruongTHPT, SUM(ct.soLuongChiTieu) AS tongChiTieu
+                FROM CHI_TIEU_TUYEN_SINH ct
+                JOIN KE_HOACH_TUYEN_SINH kh ON kh.maKeHoach = ct.maKeHoach
+                JOIN KY_THI kt ON YEAR(kt.ngayBatDau) = kh.namTuyenSinh
+                WHERE kt.maKyThi = ? AND kh.trangThai = 'Đã ban hành'
+                  AND ct.trangThaiPheDuyet = 'Đã phê duyệt'
+                GROUP BY ct.maTruongTHPT
+            ) ct ON ct.maTruongTHPT = thpt.maTruongTHPT
+            LEFT JOIN (
+                SELECT kq.maTruongTrungTuyen, COUNT(*) AS soTrungTuyen
+                FROM KET_QUA_XET_TUYEN kq
+                JOIN HO_SO_DU_THI hs ON hs.maHoSo = kq.maHoSo
+                WHERE hs.maKyThi = ? AND kq.ketQua = 'Trúng tuyển'
+                  AND kq.trangThai IN ('Dự kiến', 'Đã phê duyệt')
+                GROUP BY kq.maTruongTrungTuyen
+            ) kq ON kq.maTruongTrungTuyen = thpt.maTruongTHPT
             ORDER BY thpt.maTruongTHPT
         ");
-        $stmtTheoTruong->execute([$maKyThi]);
+        $stmtTheoTruong->execute([$maKyThi, $maKyThi]);
 
         return [
             'tongXetTuyen'      => $tongXetTuyen,
@@ -372,7 +420,7 @@ class DK_TiepNhanDS {
     }
 
     /**
-     * Bước 3–5 & Alt 3.1: Lấy danh sách trúng tuyển từ View vw_DanhSachTrungTuyen
+     * Bước 3–5 & Alt 3.1: Lấy danh sách từ các bảng nghiệp vụ chung
      */
     public function yeuCauLayDanhSachTrungTuyen(string $maTruongTHPT, string $maKyThi): array {
         $stmtDS = $this->db->prepare("
@@ -385,12 +433,18 @@ class DK_TiepNhanDS {
         $thongTinDS = $stmtDS->fetch();
 
         $stmtTS = $this->db->prepare("
-            SELECT v.*, kq.maKetQua
-            FROM vw_DanhSachTrungTuyen v
-            JOIN HO_SO_DU_THI hs ON hs.maThiSinh = v.maThiSinh AND hs.maKyThi = v.maKyThi
-            JOIN KET_QUA_XET_TUYEN kq ON kq.maHoSo = hs.maHoSo
-            WHERE v.maTruongTHPT = ? AND v.maKyThi = ?
-            ORDER BY v.tongDiemXetTuyen DESC, v.soBaoDanh ASC
+            SELECT ts.maThiSinh, pb.soBaoDanh, ts.hoTen, hs.maKyThi,
+                   thpt.maTruongTHPT, thpt.tenTruong AS tenTruongTHPT,
+                   kq.tongDiemXetTuyen, kq.nguyenVongTrungTuyen,
+                   kq.ketQua, kq.trangThai, kq.maKetQua
+            FROM KET_QUA_XET_TUYEN kq
+            JOIN HO_SO_DU_THI hs ON hs.maHoSo = kq.maHoSo
+            JOIN THI_SINH ts ON ts.maThiSinh = hs.maThiSinh
+            JOIN PHAN_BO_THI_SINH pb ON pb.maHoSo = hs.maHoSo
+            JOIN TRUONG_THPT thpt ON thpt.maTruongTHPT = kq.maTruongTrungTuyen
+            WHERE kq.maTruongTrungTuyen = ? AND hs.maKyThi = ?
+              AND kq.ketQua = 'Trúng tuyển' AND kq.trangThai = 'Đã phê duyệt'
+            ORDER BY kq.tongDiemXetTuyen DESC, pb.soBaoDanh ASC
         ");
         $stmtTS->execute([$maTruongTHPT, $maKyThi]);
         $danhSachThiSinh = $stmtTS->fetchAll();
@@ -655,7 +709,7 @@ class DK_XuatBaoCaoTK {
             case 'BC_TRUNG_TUYEN_TRUONG':
                 $headers = ['Mã trường', 'Tên trường THPT', 'Chỉ tiêu phê duyệt', 'Số thí sinh trúng tuyển', 'Tỷ lệ đạt chỉ tiêu (%)'];
                 $sql = "SELECT thpt.maTruongTHPT, thpt.tenTruong AS tenTruongTHPT,
-                               (SELECT COALESCE(SUM(ct.soLuongChiTieu),0) FROM CHI_TIEU_TUYEN_SINH ct JOIN KE_HOACH_TUYEN_SINH kh ON kh.maKeHoach=ct.maKeHoach JOIN KY_THI kt ON YEAR(kt.ngayBatDau)=kh.namTuyenSinh WHERE ct.maTruongTHPT=thpt.maTruongTHPT AND kt.maKyThi=? AND ct.trangThaiPheDuyet='Đã phê duyệt') AS chiTieu,
+                                (SELECT COALESCE(SUM(ct.soLuongChiTieu),0) FROM CHI_TIEU_TUYEN_SINH ct JOIN KE_HOACH_TUYEN_SINH kh ON kh.maKeHoach=ct.maKeHoach JOIN KY_THI kt ON YEAR(kt.ngayBatDau)=kh.namTuyenSinh WHERE ct.maTruongTHPT=thpt.maTruongTHPT AND kt.maKyThi=? AND kh.trangThai='Đã ban hành' AND ct.trangThaiPheDuyet='Đã phê duyệt') AS chiTieu,
                                (SELECT COUNT(*) FROM KET_QUA_XET_TUYEN kq JOIN HO_SO_DU_THI hs ON hs.maHoSo=kq.maHoSo WHERE kq.maTruongTrungTuyen=thpt.maTruongTHPT AND hs.maKyThi=? AND kq.ketQua='Trúng tuyển' AND kq.trangThai='Đã phê duyệt') AS soThiSinhTrungTuyen
                         FROM TRUONG_THPT thpt WHERE 1=1";
                 $params = [$maKyThi, $maKyThi];

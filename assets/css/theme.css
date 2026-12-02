@@ -602,3 +602,73 @@ body{
     gap:0
 }
 }
+.modal-backdrop{
+    position:fixed;
+    inset:0;
+    z-index:60;
+    background:rgba(15,23,42,.48);
+    display:grid;
+    place-items:center;
+    padding:20px
+}
+.modal-backdrop[hidden]{
+    display:none
+}
+.modal-dialog{
+    width:min(100%,420px);
+    background:#fff;
+    border:1px solid var(--border);
+    border-radius:16px;
+    padding:24px;
+    box-shadow:0 24px 48px rgba(15,35,60,.22);
+    animation:user-menu-in .15s ease-out
+}
+.modal-dialog h2{
+    margin:0 0 8px;
+    font-size:17px;
+    color:var(--text)
+}
+.modal-dialog p{
+    margin:0 0 20px;
+    color:var(--muted);
+    font-size:13px;
+    line-height:1.55
+}
+.modal-actions{
+    display:flex;
+    justify-content:flex-end;
+    gap:10px
+}
+.btn-modal-cancel,.btn-modal-danger{
+    padding:9px 16px;
+    border-radius:9px;
+    font:inherit;
+    font-size:13px;
+    font-weight:600;
+    cursor:pointer
+}
+.btn-modal-cancel{
+    background:#f1f5f9;
+    border:1px solid #cbd5e1;
+    color:#334155
+}
+.btn-modal-cancel:hover{
+    background:#e2e8f0
+}
+.btn-modal-danger{
+    background:#dc2626;
+    border:0;
+    color:#fff
+}
+.btn-modal-danger:hover{
+    background:#b91c1c
+}
+.global-alert-error{
+    padding:12px 16px;
+    border-radius:10px;
+    margin-bottom:16px;
+    background:#fef2f2;
+    color:#991b1b;
+    border:1px solid #fecaca;
+    font-size:13px
+}

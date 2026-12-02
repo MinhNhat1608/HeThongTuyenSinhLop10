@@ -110,7 +110,7 @@
 </div>
 </div>
 <div class="quick-links">
-<?php if (in_array($_SESSION['vaiTro'] ?? '', ['VT_SO', 'VT_TS'], true)): ?>
+<?php if (in_array($_SESSION['vaiTro'] ?? '', ['VT_SO', 'VT_THCS', 'VT_TS'], true)): ?>
 <a href="modules/module1/index.php">
 <span>📋</span>
 <div>
@@ -144,6 +144,16 @@
 <div>
 <b>Điểm & Phúc khảo</b>
 <small>Nhập điểm, tra cứu, phúc khảo</small>
+</div>
+<span class="arrow">→</span>
+</a>
+<?php endif; ?>
+<?php if (($_SESSION['vaiTro'] ?? '') === 'VT_TS'): ?>
+<a href="modules/module4/index.php">
+<span>🔎</span>
+<div>
+<b>Tra cứu điểm thi</b>
+<small>Xem điểm thi và kết quả tuyển sinh</small>
 </div>
 <span class="arrow">→</span>
 </a>
