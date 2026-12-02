@@ -36,6 +36,10 @@
 <a class="nav-link <?= $currentPage==='module4'?'active':'' ?>" href="<?= $baseUrl ?>modules/module4/index.php">
 <span class="nav-icon">📊</span>Điểm & Phúc khảo</a>
 <?php endif; ?>
+<?php if (($_SESSION['vaiTro'] ?? '') === 'VT_TS'): ?>
+<a class="nav-link <?= $currentPage==='module4'?'active':'' ?>" href="<?= $baseUrl ?>modules/module4/index.php">
+<span class="nav-icon">🔎</span>Tra cứu điểm thi</a>
+<?php endif; ?>
 <?php if (in_array($_SESSION['vaiTro'] ?? '', ['VT_SO', 'VT_THPT'], true)): ?>
 <a class="nav-link <?= $currentPage==='module5'?'active':'' ?>" href="<?= $baseUrl ?>modules/module5/index.php">
 <span class="nav-icon">🎯</span>Tuyển sinh & Báo cáo</a>
