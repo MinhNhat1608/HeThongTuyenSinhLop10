@@ -834,11 +834,10 @@ INSERT IGNORE INTO QUYEN (maQuyen, tenQuyen, moTa) VALUES
 
 INSERT IGNORE INTO VAI_TRO_QUYEN (maVaiTro, maQuyen) VALUES
 ('VT_SO',   'Q_PB_CT'),
+('VT_SO',   'Q_LAP_HS'),
 ('VT_THCS', 'Q_LAP_HS'),
 ('VT_TS',   'Q_DK_NV'),
 ('VT_TS',   'Q_CN_NV');
-
-DELETE FROM VAI_TRO_QUYEN WHERE maVaiTro='VT_SO' AND maQuyen='Q_LAP_HS';
 
 -- 2. Gán cán bộ Trường THCS vào trường phụ trách
 CREATE TABLE IF NOT EXISTS NGUOI_DUNG_TRUONG_THCS (

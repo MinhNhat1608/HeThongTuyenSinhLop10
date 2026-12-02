@@ -22,11 +22,6 @@ try {
 $currentUserId = $_SESSION['maNguoiDung'] ?? '';
 $currentUserName = $_SESSION['hoTen'] ?? '';
 $currentRole = $_SESSION['vaiTro'] ?? '';
-$pageTitle = match ($currentRole) {
-    'VT_SO' => 'Phân bổ chỉ tiêu tuyển sinh',
-    'VT_THCS' => 'Lập hồ sơ dự thi',
-    default => 'Hồ sơ & Nguyện vọng',
-};
 
 $uc = $_REQUEST['uc'] ?? ($currentRole === 'VT_TS' ? 'dang-ky-nv' : ($currentRole === 'VT_THCS' ? 'lap-ho-so' : 'phan-bo'));
 $validUcs = ['phan-bo', 'lap-ho-so', 'dang-ky-nv', 'cap-nhat-nv'];
@@ -36,7 +31,7 @@ if (!in_array($uc, $validUcs, true)) {
 }
 
 $roleUcs = match ($currentRole) {
-    'VT_SO' => ['phan-bo'],
+    'VT_SO' => ['phan-bo', 'lap-ho-so'],
     'VT_THCS' => ['lap-ho-so'],
     'VT_TS' => ['dang-ky-nv', 'cap-nhat-nv'],
     default => [],
