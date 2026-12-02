@@ -84,7 +84,7 @@ $requiredRoles = [
     'module1.php' => ['VT_SO', 'VT_THCS', 'VT_TS'],
     'module2.php' => ['VT_SO'],
     'module3.php' => ['VT_SO'],
-    'module4.php' => ['VT_SO'],
+    'module4.php' => ['VT_SO', 'VT_TS'],
     'module5.php' => ['VT_SO', 'VT_THPT'],
 ];
 if (isset($requiredRoles[$requestedPage]) && !in_array($_SESSION['vaiTro'] ?? '', $requiredRoles[$requestedPage], true)) {

@@ -146,6 +146,16 @@
 <span class="arrow">→</span>
 </a>
 <?php endif; ?>
+<?php if (($_SESSION['vaiTro'] ?? '') === 'VT_TS'): ?>
+<a href="modules/module4/index.php">
+<span>🔎</span>
+<div>
+<b>Tra cứu điểm thi</b>
+<small>Xem điểm thi và kết quả tuyển sinh</small>
+</div>
+<span class="arrow">→</span>
+</a>
+<?php endif; ?>
 <?php if (in_array($_SESSION['vaiTro'] ?? '', ['VT_SO', 'VT_THPT'], true)): ?>
 <a href="modules/module5/index.php">
 <span>🎯</span>
