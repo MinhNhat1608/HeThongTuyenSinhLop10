@@ -60,7 +60,7 @@ $insideModuleFolder = (bool)preg_match('~/modules/module[1-5]/~', $scriptName);
 $baseUrl = $insideModuleFolder ? '../../' : ($insideModules ? '../' : '');
 $siteName = 'Tuyển Sinh 10';
 $examName = 'Kỳ thi tuyển sinh vào lớp 10';
-$examLabel = static function (array $exam, bool $includeCode = false): string {
+$examLabel = static function (array $exam, bool $includeCode = false) use ($examName): string {
     $year = (int)($exam['namTuyenSinh'] ?? 0);
     if ($year === 0 && !empty($exam['ngayBatDau'])) {
         $year = (int)date('Y', strtotime((string)$exam['ngayBatDau']));

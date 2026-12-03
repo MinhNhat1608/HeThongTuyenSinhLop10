@@ -388,7 +388,18 @@ $ucMeta = [
                     </thead>
                     <tbody>
                         <?php if (empty($dsNhapHoc)): ?>
-                            <tr><td colspan="6" style="text-align:center; color:#64748b;">Không có thí sinh trúng tuyển chính thức tại trường này.</td></tr>
+                            <tr>
+                                <td colspan="6" style="text-align:center; color:#64748b; padding:18px;">
+                                    <strong>Chưa có thí sinh trúng tuyển chính thức cho kỳ thi và trường đang chọn.</strong><br>
+                                    <?php if ($currentRole === 'VT_SO'): ?>
+                                        <small>Sở cần tạo và phê duyệt kết quả tuyển sinh trước. Sau đó cán bộ trường tiếp nhận danh sách để mở bước xác nhận nhập học.</small><br>
+                                        <a href="?uc=phe-duyet&amp;maKyThi=<?= urlencode($selectedKyThi) ?>" style="display:inline-block;margin-top:8px;font-weight:600;">Đi tới Phê duyệt kết quả tuyển sinh &rarr;</a>
+                                    <?php else: ?>
+                                        <small>Danh sách sẽ xuất hiện sau khi Sở phê duyệt kết quả và trường tiếp nhận danh sách trúng tuyển.</small><br>
+                                        <a href="?uc=tiep-nhan&amp;maKyThi=<?= urlencode($selectedKyThi) ?>&amp;maTruongTHPT=<?= urlencode($selectedTruong) ?>" style="display:inline-block;margin-top:8px;font-weight:600;">Đi tới Tiếp nhận danh sách trúng tuyển &rarr;</a>
+                                    <?php endif; ?>
+                                </td>
+                            </tr>
                         <?php else: ?>
                             <?php foreach ($dsNhapHoc as $row):
                                 $daXacNhan = ($row['trangThaiNhapHoc'] === 'Đã xác nhận nhập học');
