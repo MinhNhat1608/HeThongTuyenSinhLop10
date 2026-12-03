@@ -848,18 +848,37 @@ class Ctrl_CapNhat
         $this->db = $db;
     }
 
-    public function layDanhSachDiemThi(): array
+    public function layDanhSachKyThi(): array
     {
         return $this->db->query(
+            "SELECT DISTINCT kt.maKyThi, kt.tenKyThi, kt.trangThai, kt.ngayBatDau
+             FROM KY_THI kt
+             JOIN HO_SO_DU_THI hs ON hs.maKyThi = kt.maKyThi
+             JOIN PHAN_BO_THI_SINH pb ON pb.maHoSo = hs.maHoSo
+             JOIN BAI_THI bt ON bt.maPhanBo = pb.maPhanBo
+             ORDER BY CASE WHEN kt.trangThai IN ('Đang mở', 'Đang chuẩn bị', 'Đang diễn ra', 'Đang xét tuyển') THEN 0 ELSE 1 END,
+                      kt.ngayBatDau DESC, kt.maKyThi DESC"
+        )->fetchAll();
+    }
+
+    public function layDanhSachDiemThi(string $maKyThi = ''): array
+    {
+        $stmt = $this->db->prepare(
             "SELECT DISTINCT dd.maDiaDiem, dd.tenDiaDiem, dd.diaChi
              FROM DIA_DIEM_THI dd
              JOIN PHONG_THI pt ON pt.maDiaDiem = dd.maDiaDiem
              JOIN TUI_BAI_THI t ON t.maPhong = pt.maPhong
+             LEFT JOIN BAI_THI bt ON bt.maTuiBaiThi = t.maTuiBaiThi
+             LEFT JOIN PHAN_BO_THI_SINH pb ON pb.maPhanBo = bt.maPhanBo
+             LEFT JOIN HO_SO_DU_THI hs ON hs.maHoSo = pb.maHoSo
+             WHERE (? = '' OR COALESCE(t.maKyThi, hs.maKyThi) = ?)
              ORDER BY dd.maDiaDiem ASC"
-        )->fetchAll();
+        );
+        $stmt->execute([$maKyThi, $maKyThi]);
+        return $stmt->fetchAll();
     }
 
-    public function layDanhSachMonThi(string $maDiaDiem): array
+    public function layDanhSachMonThi(string $maDiaDiem, string $maKyThi = ''): array
     {
         if ($maDiaDiem === '') {
             return [];
@@ -869,32 +888,39 @@ class Ctrl_CapNhat
              FROM TUI_BAI_THI t
              JOIN PHONG_THI pt ON pt.maPhong = t.maPhong
              JOIN MON_THI m ON m.maMon = t.maMon
+             LEFT JOIN BAI_THI bt ON bt.maTuiBaiThi = t.maTuiBaiThi
+             LEFT JOIN PHAN_BO_THI_SINH pb ON pb.maPhanBo = bt.maPhanBo
+             LEFT JOIN HO_SO_DU_THI hs ON hs.maHoSo = pb.maHoSo
              WHERE pt.maDiaDiem = ?
+               AND (? = '' OR COALESCE(t.maKyThi, hs.maKyThi) = ?)
              ORDER BY FIELD(m.maMon, 'MON_TOAN', 'MON_VAN', 'MON_ANH', 'MON_CHUYEN'), m.tenMon"
         );
-        $stmt->execute([$maDiaDiem]);
+        $stmt->execute([$maDiaDiem, $maKyThi, $maKyThi]);
         return $stmt->fetchAll();
     }
 
-    public function layDanhSachTuiBai(string $maDiaDiem, string $maMon): array
+    public function layDanhSachTuiBai(string $maDiaDiem, string $maMon, string $maKyThi = ''): array
     {
         if ($maDiaDiem === '' || $maMon === '') {
             return [];
         }
         $stmt = $this->db->prepare(
             "SELECT t.maTuiBaiThi, t.maBi, t.trangThai, pt.tenPhong,
-                    COUNT(bt.maBaiThi) AS soBai,
-                    COUNT(dt.maDiemThi) AS soDaNhap,
+                    COUNT(DISTINCT bt.maBaiThi) AS soBai,
+                    COUNT(DISTINCT dt.maDiemThi) AS soDaNhap,
                     SUM(CASE WHEN dt.trangThai = 'Đã chốt' THEN 1 ELSE 0 END) AS soDaChot
              FROM TUI_BAI_THI t
              JOIN PHONG_THI pt ON pt.maPhong = t.maPhong
              LEFT JOIN BAI_THI bt ON bt.maTuiBaiThi = t.maTuiBaiThi
+             LEFT JOIN PHAN_BO_THI_SINH pb ON pb.maPhanBo = bt.maPhanBo
+             LEFT JOIN HO_SO_DU_THI hs ON hs.maHoSo = pb.maHoSo
              LEFT JOIN DIEM_THI dt ON dt.maBaiThi = bt.maBaiThi
              WHERE pt.maDiaDiem = ? AND t.maMon = ?
+               AND (? = '' OR COALESCE(t.maKyThi, hs.maKyThi) = ?)
              GROUP BY t.maTuiBaiThi, t.maBi, t.trangThai, pt.tenPhong
              ORDER BY t.maTuiBaiThi ASC"
         );
-        $stmt->execute([$maDiaDiem, $maMon]);
+        $stmt->execute([$maDiaDiem, $maMon, $maKyThi, $maKyThi]);
         return $stmt->fetchAll();
     }
 
@@ -904,13 +930,15 @@ class Ctrl_CapNhat
             return [];
         }
         $sql = "SELECT bt.maBaiThi, bt.maPhach, bt.trangThai AS trangThaiBaiThi,
-                       t.maTuiBaiThi, t.maBi, t.trangThai AS trangThaiTui,
+                       t.maTuiBaiThi, t.maBi, t.trangThai AS trangThaiTui, t.maKyThi,
+                       kt.tenKyThi,
                        pt.maPhong, pt.tenPhong, dd.maDiaDiem, dd.tenDiaDiem,
                        m.maMon, m.tenMon,
                        dt.maDiemThi, dt.diem, dt.trangThai AS trangThaiDiem,
                        dt.nguoiCapNhat, dt.thoiGianCapNhat, dt.thoiGianChot
                 FROM BAI_THI bt
                 JOIN TUI_BAI_THI t ON t.maTuiBaiThi = bt.maTuiBaiThi
+                LEFT JOIN KY_THI kt ON kt.maKyThi = t.maKyThi
                 JOIN PHONG_THI pt ON pt.maPhong = t.maPhong
                 JOIN DIA_DIEM_THI dd ON dd.maDiaDiem = pt.maDiaDiem
                 JOIN MON_THI m ON m.maMon = bt.maMon
@@ -1175,20 +1203,39 @@ class Ctrl_CapNhatDiemPhucKhao
         $this->db = $db;
     }
 
-    public function layDanhSachDiemThi(): array
+    public function layDanhSachKyThi(): array
     {
         return $this->db->query(
+            "SELECT DISTINCT kt.maKyThi, kt.tenKyThi, kt.trangThai, kt.ngayBatDau
+             FROM KY_THI kt
+             JOIN HO_SO_DU_THI hs ON hs.maKyThi = kt.maKyThi
+             JOIN PHAN_BO_THI_SINH pb ON pb.maHoSo = hs.maHoSo
+             JOIN BAI_THI bt ON bt.maPhanBo = pb.maPhanBo
+             JOIN DIEM_THI dt ON dt.maBaiThi = bt.maBaiThi
+             ORDER BY CASE WHEN kt.trangThai IN ('Đang xét tuyển', 'Đang diễn ra', 'Đang mở') THEN 0 ELSE 1 END,
+                      kt.ngayBatDau DESC, kt.maKyThi DESC"
+        )->fetchAll();
+    }
+
+    public function layDanhSachDiemThi(string $maKyThi = ''): array
+    {
+        $stmt = $this->db->prepare(
             "SELECT DISTINCT dd.maDiaDiem, dd.tenDiaDiem, dd.diaChi
              FROM DIA_DIEM_THI dd
              JOIN PHONG_THI pt ON pt.maDiaDiem = dd.maDiaDiem
              JOIN TUI_BAI_THI t ON t.maPhong = pt.maPhong
              JOIN BAI_THI bt ON bt.maTuiBaiThi = t.maTuiBaiThi
+             JOIN PHAN_BO_THI_SINH pb ON pb.maPhanBo = bt.maPhanBo
+             JOIN HO_SO_DU_THI hs ON hs.maHoSo = pb.maHoSo
              JOIN DIEM_THI dt ON dt.maBaiThi = bt.maBaiThi
+             WHERE (? = '' OR COALESCE(t.maKyThi, hs.maKyThi) = ?)
              ORDER BY dd.maDiaDiem ASC"
-        )->fetchAll();
+        );
+        $stmt->execute([$maKyThi, $maKyThi]);
+        return $stmt->fetchAll();
     }
 
-    public function layDanhSachMonThi(string $maDiaDiem): array
+    public function layDanhSachMonThi(string $maDiaDiem, string $maKyThi = ''): array
     {
         if ($maDiaDiem === '') {
             return [];
@@ -1199,33 +1246,39 @@ class Ctrl_CapNhatDiemPhucKhao
              JOIN PHONG_THI pt ON pt.maPhong = t.maPhong
              JOIN MON_THI m ON m.maMon = t.maMon
              JOIN BAI_THI bt ON bt.maTuiBaiThi = t.maTuiBaiThi
+             JOIN PHAN_BO_THI_SINH pb ON pb.maPhanBo = bt.maPhanBo
+             JOIN HO_SO_DU_THI hs ON hs.maHoSo = pb.maHoSo
              JOIN DIEM_THI dt ON dt.maBaiThi = bt.maBaiThi
              WHERE pt.maDiaDiem = ?
+               AND (? = '' OR COALESCE(t.maKyThi, hs.maKyThi) = ?)
              ORDER BY FIELD(m.maMon, 'MON_TOAN', 'MON_VAN', 'MON_ANH', 'MON_CHUYEN'), m.tenMon"
         );
-        $stmt->execute([$maDiaDiem]);
+        $stmt->execute([$maDiaDiem, $maKyThi, $maKyThi]);
         return $stmt->fetchAll();
     }
 
-    public function layDanhSachTuiBai(string $maDiaDiem, string $maMon): array
+    public function layDanhSachTuiBai(string $maDiaDiem, string $maMon, string $maKyThi = ''): array
     {
         if ($maDiaDiem === '' || $maMon === '') {
             return [];
         }
         $stmt = $this->db->prepare(
             "SELECT t.maTuiBaiThi, t.maBi, pt.tenPhong,
-                    COUNT(dt.maDiemThi) AS soBaiCoDiem,
+                    COUNT(DISTINCT dt.maDiemThi) AS soBaiCoDiem,
                     SUM(CASE WHEN dpk.trangThai = 'Đã cập nhật' THEN 1 ELSE 0 END) AS soDaPhucKhao
              FROM TUI_BAI_THI t
              JOIN PHONG_THI pt ON pt.maPhong = t.maPhong
              JOIN BAI_THI bt ON bt.maTuiBaiThi = t.maTuiBaiThi
+             JOIN PHAN_BO_THI_SINH pb ON pb.maPhanBo = bt.maPhanBo
+             JOIN HO_SO_DU_THI hs ON hs.maHoSo = pb.maHoSo
              JOIN DIEM_THI dt ON dt.maBaiThi = bt.maBaiThi
              LEFT JOIN DIEM_PHUC_KHAO dpk ON dpk.maDiemThi = dt.maDiemThi
              WHERE pt.maDiaDiem = ? AND t.maMon = ?
+               AND (? = '' OR COALESCE(t.maKyThi, hs.maKyThi) = ?)
              GROUP BY t.maTuiBaiThi, t.maBi, pt.tenPhong
              ORDER BY t.maTuiBaiThi ASC"
         );
-        $stmt->execute([$maDiaDiem, $maMon]);
+        $stmt->execute([$maDiaDiem, $maMon, $maKyThi, $maKyThi]);
         return $stmt->fetchAll();
     }
 
@@ -1235,7 +1288,8 @@ class Ctrl_CapNhatDiemPhucKhao
             return [];
         }
         $sql = "SELECT bt.maBaiThi, bt.maPhach,
-                       t.maTuiBaiThi, t.maBi,
+                       t.maTuiBaiThi, t.maBi, t.maKyThi,
+                       kt.tenKyThi,
                        pt.maPhong, pt.tenPhong, dd.maDiaDiem, dd.tenDiaDiem,
                        m.maMon, m.tenMon,
                        dt.maDiemThi, dt.diem AS diemThiGoc, dt.trangThai AS trangThaiDiem,
@@ -1247,6 +1301,7 @@ class Ctrl_CapNhatDiemPhucKhao
                        dpk.nguoiThucHien, dpk.thoiGianCapNhat
                 FROM BAI_THI bt
                 JOIN TUI_BAI_THI t ON t.maTuiBaiThi = bt.maTuiBaiThi
+                LEFT JOIN KY_THI kt ON kt.maKyThi = t.maKyThi
                 JOIN PHONG_THI pt ON pt.maPhong = t.maPhong
                 JOIN DIA_DIEM_THI dd ON dd.maDiaDiem = pt.maDiaDiem
                 JOIN MON_THI m ON m.maMon = bt.maMon

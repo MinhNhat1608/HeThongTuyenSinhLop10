@@ -44,8 +44,11 @@ function m3ReadCsv(string $field, string $headerFirstCell): array
 
 // ---------------- Phách & mã bì ----------------
 
-function m3BaiThi(PDO $db, string $diaDiem, string $mon, string $phong): array
+function m3BaiThi(PDO $db, string $maKyThi, string $diaDiem, string $mon, string $phong): array
 {
+    if ($maKyThi === '' || $diaDiem === '' || $mon === '' || $phong === '') {
+        return [];
+    }
     return m3Query($db, "
         SELECT bt.maBaiThi, bt.maTuiBaiThi, bt.maPhach, bt.trangThai, pb.soBaoDanh, ts.hoTen,
                m.tenMon, pt.tenPhong, tui.maBi
@@ -56,21 +59,32 @@ function m3BaiThi(PDO $db, string $diaDiem, string $mon, string $phong): array
         JOIN PHONG_THI pt ON pt.maPhong = pb.maPhong
         JOIN MON_THI m ON m.maMon = bt.maMon
         JOIN TUI_BAI_THI tui ON tui.maTuiBaiThi = bt.maTuiBaiThi
-        WHERE pt.maDiaDiem = ? AND bt.maMon = ? AND pb.maPhong = ?
-        ORDER BY pb.soBaoDanh", [$diaDiem, $mon, $phong]);
+        WHERE hs.maKyThi = ? AND pt.maDiaDiem = ? AND bt.maMon = ? AND pb.maPhong = ?
+        ORDER BY pb.soBaoDanh", [$maKyThi, $diaDiem, $mon, $phong]);
 }
 
-/** $input: [soBaoDanh => ['phach' => ..., 'bi' => ...]]. Mã bì thuộc về TÚI bài thi. */
-function m3CheckPhach(PDO $db, array $baiThi, array $input): array
+/** $input: [soBaoDanh => ['phach' => ..., 'bi' => ...]]. Mã bì thuộc về TÚI bài thi trong cùng kỳ thi. */
+function m3CheckPhach(PDO $db, string $maKyThi, array $baiThi, array $input): array
 {
     $baiIds = array_column($baiThi, 'maBaiThi');
     $tuiIds = array_column($baiThi, 'maTuiBaiThi');
     $usedPhach = [];
-    foreach (m3Query($db, "SELECT maBaiThi, maPhach FROM BAI_THI WHERE maPhach IS NOT NULL") as $r) {
+    foreach (m3Query($db, "
+        SELECT bt.maBaiThi, bt.maPhach
+        FROM BAI_THI bt
+        JOIN PHAN_BO_THI_SINH pb ON pb.maPhanBo = bt.maPhanBo
+        JOIN HO_SO_DU_THI hs ON hs.maHoSo = pb.maHoSo
+        WHERE bt.maPhach IS NOT NULL AND hs.maKyThi = ?", [$maKyThi]) as $r) {
         if (!in_array($r['maBaiThi'], $baiIds, true)) $usedPhach[strtoupper($r['maPhach'])] = true;
     }
     $usedBi = [];
-    foreach (m3Query($db, "SELECT maTuiBaiThi, maBi FROM TUI_BAI_THI") as $r) {
+    foreach (m3Query($db, "
+        SELECT DISTINCT t.maTuiBaiThi, t.maBi
+        FROM TUI_BAI_THI t
+        LEFT JOIN BAI_THI bt ON bt.maTuiBaiThi = t.maTuiBaiThi
+        LEFT JOIN PHAN_BO_THI_SINH pb ON pb.maPhanBo = bt.maPhanBo
+        LEFT JOIN HO_SO_DU_THI hs ON hs.maHoSo = pb.maHoSo
+        WHERE t.maBi <> '' AND COALESCE(t.maKyThi, hs.maKyThi) = ?", [$maKyThi]) as $r) {
         if (!in_array($r['maTuiBaiThi'], $tuiIds, true)) $usedBi[strtoupper($r['maBi'])] = true;
     }
 
@@ -182,13 +196,27 @@ function m3IsAssigned(PDO $db, string $maCBCT): bool
 
 // ---------------- Phân công chấm thi ----------------
 
-/** Mỗi túi chưa phân công nhận 2 CBCT khả dụng đúng môn. */
-function m3Draft(PDO $db, string $mon): array
+/** Mỗi túi chưa phân công thuộc kỳ thi nhận 2 CBCT khả dụng đúng môn. */
+function m3Draft(PDO $db, string $mon, string $maKyThi): array
 {
-    $tui = m3Query($db, "SELECT t.maTuiBaiThi FROM TUI_BAI_THI t
+    if ($maKyThi === '') {
+        throw new RuntimeException('Vui lòng chọn kỳ thi.');
+    }
+    if ($mon === '') {
+        throw new RuntimeException('Vui lòng chọn môn thi.');
+    }
+    $tui = m3Query($db, "
+        SELECT DISTINCT t.maTuiBaiThi
+        FROM TUI_BAI_THI t
         LEFT JOIN PHAN_CONG_CHAM_THI pc ON pc.maTuiBaiThi = t.maTuiBaiThi
-        WHERE t.maMon = ? AND pc.maTuiBaiThi IS NULL ORDER BY t.maTuiBaiThi", [$mon]);
-    if (!$tui) throw new RuntimeException('Môn này không còn túi bài thi nào cần phân công.');
+        LEFT JOIN BAI_THI bt ON bt.maTuiBaiThi = t.maTuiBaiThi
+        LEFT JOIN PHAN_BO_THI_SINH pb ON pb.maPhanBo = bt.maPhanBo
+        LEFT JOIN HO_SO_DU_THI hs ON hs.maHoSo = pb.maHoSo
+        WHERE COALESCE(t.maKyThi, hs.maKyThi) = ?
+          AND t.maMon = ?
+          AND pc.maTuiBaiThi IS NULL
+        ORDER BY t.maTuiBaiThi", [$maKyThi, $mon]);
+    if (!$tui) throw new RuntimeException('Môn này trong kỳ thi đang chọn không còn túi bài thi nào cần phân công.');
     $cb = m3Query($db, "SELECT maCBCT, hoTen FROM CAN_BO_CHAM_THI WHERE maMon = ? AND trangThai = 'Khả dụng' ORDER BY maCBCT", [$mon]);
     $need = count($tui) * 2;
     if (count($cb) < $need) {
@@ -226,8 +254,9 @@ $success = '';
 $preview = [];
 $staged = [];
 $draft = [];
-$diemThiList = $monList = $phongList = $baiThi = $staffList = $tuiList = $cbList = $assigned = [];
+$kyThiList = $diemThiList = $monList = $phongList = $baiThi = $staffList = $tuiList = $cbList = $assigned = [];
 
+$maKyThi = m3Str($_REQUEST, 'maKyThi');
 $diaDiem = m3Str($_REQUEST, 'diem_thi');
 $monPhach = m3Str($_REQUEST, 'mon_thi');
 $phong = m3Str($_REQUEST, 'phong_thi');
@@ -239,6 +268,16 @@ $db = null;
 
 try {
     $db = getDatabaseConnection();
+    $kyThiList = m3Query($db, "
+        SELECT maKyThi, tenKyThi, trangThai, CONCAT(tenKyThi, ' (', trangThai, ')') AS tenHienThi
+        FROM KY_THI
+        ORDER BY CASE WHEN trangThai IN ('Đang mở', 'Đang chuẩn bị', 'Đang diễn ra', 'Đang xét tuyển') THEN 0 ELSE 1 END,
+                 ngayBatDau DESC, maKyThi DESC
+    ");
+    if ($kyThiList && ($maKyThi === '' || !in_array($maKyThi, array_column($kyThiList, 'maKyThi'), true))) {
+        $maKyThi = $kyThiList[0]['maKyThi'];
+    }
+
     $action = $_SERVER['REQUEST_METHOD'] === 'POST' ? m3Str($_POST, 'action') : '';
     if ($_SERVER['REQUEST_METHOD'] === 'POST' && !hash_equals($_SESSION['csrf'] ?? '', m3Str($_POST, 'csrf'))) {
         $action = '';
@@ -246,8 +285,8 @@ try {
     }
 
     if ($view === 'phach' && $action !== '') {
-        $rows = m3BaiThi($db, $diaDiem, $monPhach, $phong);
-        if (!$rows) throw new RuntimeException('Chưa chọn đủ điểm thi, môn thi, phòng thi.');
+        $rows = m3BaiThi($db, $maKyThi, $diaDiem, $monPhach, $phong);
+        if (!$rows) throw new RuntimeException('Chưa chọn đủ kỳ thi, điểm thi, môn thi, phòng thi.');
         $input = [];
         if ($action === 'check_manual') {
             foreach ($rows as $r) {
@@ -271,7 +310,7 @@ try {
             }
         }
         // Luôn kiểm tra lại trên server, kể cả lúc xác nhận lưu.
-        $preview = m3CheckPhach($db, $rows, $input);
+        $preview = m3CheckPhach($db, $maKyThi, $rows, $input);
         $bad = count(array_filter($preview, static fn($r) => $r['loi'] !== ''));
         if ($bad) {
             $errors[] = "Dữ liệu bị trùng hoặc sai quy cách ($bad dòng lỗi).";
@@ -327,10 +366,10 @@ try {
 
     if ($view === 'phancong' && $action !== '') {
         if ($action === 'auto_assign') {
-            $draft = m3Draft($db, $monPc);
+            $draft = m3Draft($db, $monPc, $maKyThi);
         } elseif ($action === 'confirm_assign') {
             // Tính lại trên server thay vì tin dữ liệu gửi từ trình duyệt.
-            $fresh = m3Draft($db, $monPc);
+            $fresh = m3Draft($db, $monPc, $maKyThi);
             if (!hash_equals(sha1(json_encode($fresh)), m3Str($_POST, 'draft_hash'))) {
                 throw new RuntimeException('Dữ liệu đã thay đổi. Vui lòng bấm phân công lại.');
             }
@@ -348,39 +387,79 @@ if ($db) {
     try {
         $monList = m3Query($db, "SELECT maMon, tenMon FROM MON_THI ORDER BY tenMon");
         if ($view === 'phach') {
-            $diemThiList = m3Query($db, "SELECT maDiaDiem, tenDiaDiem FROM DIA_DIEM_THI ORDER BY tenDiaDiem");
-            $monList = m3Query($db, "SELECT DISTINCT m.maMon, m.tenMon FROM BAI_THI bt
+            $diemThiList = m3Query($db, "
+                SELECT DISTINCT dd.maDiaDiem, dd.tenDiaDiem
+                FROM DIA_DIEM_THI dd
+                JOIN PHONG_THI pt ON pt.maDiaDiem = dd.maDiaDiem
+                JOIN PHAN_BO_THI_SINH pb ON pb.maPhong = pt.maPhong
+                JOIN HO_SO_DU_THI hs ON hs.maHoSo = pb.maHoSo
+                JOIN BAI_THI bt ON bt.maPhanBo = pb.maPhanBo
+                WHERE hs.maKyThi = ?
+                ORDER BY dd.maDiaDiem, dd.tenDiaDiem", [$maKyThi]);
+            if ($diaDiem !== '' && !in_array($diaDiem, array_column($diemThiList, 'maDiaDiem'), true)) {
+                $diaDiem = '';
+            }
+            $monList = m3Query($db, "
+                SELECT DISTINCT m.maMon, m.tenMon
+                FROM BAI_THI bt
                 JOIN MON_THI m ON m.maMon = bt.maMon
                 JOIN PHAN_BO_THI_SINH pb ON pb.maPhanBo = bt.maPhanBo
+                JOIN HO_SO_DU_THI hs ON hs.maHoSo = pb.maHoSo
                 JOIN PHONG_THI pt ON pt.maPhong = pb.maPhong
-                WHERE pt.maDiaDiem = ? ORDER BY m.tenMon", [$diaDiem]);
-            $phongList = m3Query($db, "SELECT DISTINCT pt.maPhong, pt.tenPhong FROM BAI_THI bt
+                WHERE hs.maKyThi = ? AND pt.maDiaDiem = ?
+                ORDER BY FIELD(m.maMon, 'MON_TOAN', 'MON_VAN', 'MON_ANH', 'MON_CHUYEN'), m.tenMon", [$maKyThi, $diaDiem]);
+            if ($monPhach !== '' && !in_array($monPhach, array_column($monList, 'maMon'), true)) {
+                $monPhach = '';
+            }
+            $phongList = m3Query($db, "
+                SELECT DISTINCT pt.maPhong, pt.tenPhong
+                FROM BAI_THI bt
                 JOIN PHAN_BO_THI_SINH pb ON pb.maPhanBo = bt.maPhanBo
+                JOIN HO_SO_DU_THI hs ON hs.maHoSo = pb.maHoSo
                 JOIN PHONG_THI pt ON pt.maPhong = pb.maPhong
-                WHERE pt.maDiaDiem = ? AND bt.maMon = ? ORDER BY pt.tenPhong", [$diaDiem, $monPhach]);
-            $baiThi = m3BaiThi($db, $diaDiem, $monPhach, $phong);
+                WHERE hs.maKyThi = ? AND pt.maDiaDiem = ? AND bt.maMon = ?
+                ORDER BY pt.tenPhong", [$maKyThi, $diaDiem, $monPhach]);
+            if ($phong !== '' && !in_array($phong, array_column($phongList, 'maPhong'), true)) {
+                $phong = '';
+            }
+            $baiThi = m3BaiThi($db, $maKyThi, $diaDiem, $monPhach, $phong);
         } elseif ($view === 'nhansu') {
             $staffList = m3Query($db, "SELECT cb.*, m.tenMon FROM CAN_BO_CHAM_THI cb
                 JOIN MON_THI m ON m.maMon = cb.maMon
                 WHERE (? = '' OR cb.maMon = ?) ORDER BY cb.maMon, cb.maCBCT", [$filterMon, $filterMon]);
         } else {
-            $tuiList = m3Query($db, "SELECT m.tenMon, t.maTuiBaiThi, pt.tenPhong, COUNT(bt.maBaiThi) AS soBai
+            $tuiList = m3Query($db, "
+                SELECT m.tenMon, t.maTuiBaiThi, CONCAT(COALESCE(dd.tenDiaDiem, ''), ' - ', COALESCE(pt.tenPhong, '')) AS tenPhong,
+                       COUNT(DISTINCT bt.maBaiThi) AS soBai,
+                       CASE WHEN pc.maTuiBaiThi IS NOT NULL THEN 'Đã phân công' ELSE 'Chưa phân công' END AS trangThaiPC
                 FROM TUI_BAI_THI t
                 JOIN MON_THI m ON m.maMon = t.maMon
                 LEFT JOIN PHONG_THI pt ON pt.maPhong = t.maPhong
+                LEFT JOIN DIA_DIEM_THI dd ON dd.maDiaDiem = pt.maDiaDiem
+                LEFT JOIN PHAN_CONG_CHAM_THI pc ON pc.maTuiBaiThi = t.maTuiBaiThi
                 LEFT JOIN BAI_THI bt ON bt.maTuiBaiThi = t.maTuiBaiThi
-                WHERE (? = '' OR t.maMon = ?)
-                GROUP BY m.tenMon, t.maTuiBaiThi, pt.tenPhong ORDER BY m.tenMon, t.maTuiBaiThi", [$monPc, $monPc]);
+                LEFT JOIN PHAN_BO_THI_SINH pb ON pb.maPhanBo = bt.maPhanBo
+                LEFT JOIN HO_SO_DU_THI hs ON hs.maHoSo = pb.maHoSo
+                WHERE COALESCE(t.maKyThi, hs.maKyThi) = ?
+                  AND (? = '' OR t.maMon = ?)
+                GROUP BY m.tenMon, t.maTuiBaiThi, dd.tenDiaDiem, pt.tenPhong, pc.maTuiBaiThi
+                ORDER BY m.tenMon, t.maTuiBaiThi", [$maKyThi, $monPc, $monPc]);
             $cbList = m3Query($db, "SELECT cb.*, m.tenMon FROM CAN_BO_CHAM_THI cb
                 JOIN MON_THI m ON m.maMon = cb.maMon
                 WHERE cb.trangThai = 'Khả dụng' AND (? = '' OR cb.maMon = ?) ORDER BY cb.maMon, cb.maCBCT", [$monPc, $monPc]);
-            $assigned = m3Query($db, "SELECT pc.*, m.tenMon, c1.hoTen AS ten1, c2.hoTen AS ten2
+            $assigned = m3Query($db, "
+                SELECT DISTINCT pc.*, m.tenMon, c1.hoTen AS ten1, c2.hoTen AS ten2
                 FROM PHAN_CONG_CHAM_THI pc
                 JOIN TUI_BAI_THI t ON t.maTuiBaiThi = pc.maTuiBaiThi
                 JOIN MON_THI m ON m.maMon = t.maMon
                 JOIN CAN_BO_CHAM_THI c1 ON c1.maCBCT = pc.maCBCT1
                 JOIN CAN_BO_CHAM_THI c2 ON c2.maCBCT = pc.maCBCT2
-                ORDER BY pc.maPhanCong DESC");
+                LEFT JOIN BAI_THI bt ON bt.maTuiBaiThi = t.maTuiBaiThi
+                LEFT JOIN PHAN_BO_THI_SINH pb ON pb.maPhanBo = bt.maPhanBo
+                LEFT JOIN HO_SO_DU_THI hs ON hs.maHoSo = pb.maHoSo
+                WHERE COALESCE(t.maKyThi, hs.maKyThi) = ?
+                  AND (? = '' OR t.maMon = ?)
+                ORDER BY pc.maPhanCong DESC", [$maKyThi, $monPc, $monPc]);
         }
     } catch (PDOException $e) {
         error_log($e->getMessage());

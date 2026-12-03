@@ -74,7 +74,7 @@ try {
 $requiredPerm = $ucConfig[$uc]['perm'];
 if (!$dbError && !in_array($requiredPerm, $userPerms, true)) {
     http_response_code(403);
-    exit('<!doctype html><html lang="vi"><meta charset="utf-8"><title>Không có quyền</title><body style="font:16px Arial;padding:48px;color:#172b43"><h1>Không có quyền truy cập</h1><p>Tài khoản hiện tại không được cấp quyền "' . m4H($ucConfig[$uc]['title']) . '".</p><a href="' . m4H(m4Url()) . '">Quay lại Module 4</a></body></html>');
+    exit('<!doctype html><html lang="vi"><meta charset="utf-8"><title>Không có quyền</title><body style="font:16px Arial;padding:48px;color:#172b43"><h1>Không có quyền truy cập</h1><p>Tài khoản hiện tại không được cấp quyền "' . m4H($ucConfig[$uc]['title']) . '".</p><a href="' . m4H(m4Url()) . '">Quay lại</a></body></html>');
 }
 
 $_SESSION['m4_preview'] = $_SESSION['m4_preview'] ?? [];
@@ -94,12 +94,25 @@ if (!$dbError && $uc === 'tra-cuu' && ($_GET['download'] ?? '') === 'pdf') {
     }
 }
 
+$selectedKyThi = trim((string)($_REQUEST['maKyThi'] ?? ''));
 $selectedSite = trim((string)($_REQUEST['diemthi'] ?? ''));
 $selectedMon = trim((string)($_REQUEST['mon'] ?? ''));
 $selectedBag = trim((string)($_REQUEST['tui'] ?? ''));
 $isAppeal = ($uc === 'phuc-khao');
-$bagArgs = ['uc' => $uc, 'diemthi' => $selectedSite, 'mon' => $selectedMon, 'tui' => $selectedBag];
-$previewKey = implode('|', [$currentUserId, $uc, $selectedSite, $selectedMon, $selectedBag]);
+$dsKyThi = [];
+if (!$dbError && ($uc === 'cap-nhat-diem' || $isAppeal)) {
+    try {
+        $ctrlInit = $isAppeal ? $ctrlPhucKhao : $ctrlCapNhat;
+        $dsKyThi = $ctrlInit->layDanhSachKyThi();
+        if ($dsKyThi && ($selectedKyThi === '' || !in_array($selectedKyThi, array_column($dsKyThi, 'maKyThi'), true))) {
+            $selectedKyThi = $dsKyThi[0]['maKyThi'];
+        }
+    } catch (Throwable $e) {
+        $dbError = 'Không thể truy xuất danh sách kỳ thi: ' . databaseConnectionHint($e);
+    }
+}
+$bagArgs = ['uc' => $uc, 'maKyThi' => $selectedKyThi, 'diemthi' => $selectedSite, 'mon' => $selectedMon, 'tui' => $selectedBag];
+$previewKey = implode('|', [$currentUserId, $uc, $selectedKyThi, $selectedSite, $selectedMon, $selectedBag]);
 
 if (!$dbError && ($uc === 'cap-nhat-diem' || $isAppeal) && isset($_GET['download']) && $selectedBag !== '') {
     try {
@@ -255,7 +268,6 @@ $targetUserInfo = null;
 $roleConfigId = trim((string)($_REQUEST['roleConfig'] ?? ''));
 
 $dsKyThiTS = [];
-$selectedKyThi = trim((string)($_GET['maKyThi'] ?? ''));
 $traCuuStatus = null;
 $traCuuData = null;
 
@@ -291,12 +303,22 @@ if (!$dbError) {
             }
         } else {
             $ctrl = $isAppeal ? $ctrlPhucKhao : $ctrlCapNhat;
-            $dsSites = $ctrl->layDanhSachDiemThi();
+            $dsSites = $ctrl->layDanhSachDiemThi($selectedKyThi);
+            if ($selectedSite !== '' && !in_array($selectedSite, array_column($dsSites, 'maDiaDiem'), true)) {
+                $selectedSite = '';
+            }
             if ($selectedSite !== '') {
-                $dsMons = $ctrl->layDanhSachMonThi($selectedSite);
+                $dsMons = $ctrl->layDanhSachMonThi($selectedSite, $selectedKyThi);
+                if ($selectedMon !== '' && !in_array($selectedMon, array_column($dsMons, 'maMon'), true)) {
+                    $selectedMon = '';
+                }
+            } else {
+                $selectedMon = '';
             }
             if ($selectedSite !== '' && $selectedMon !== '') {
-                $dsBags = $ctrl->layDanhSachTuiBai($selectedSite, $selectedMon);
+                $dsBags = $ctrl->layDanhSachTuiBai($selectedSite, $selectedMon, $selectedKyThi);
+            } else {
+                $selectedBag = '';
             }
             if ($selectedBag !== '' && in_array($selectedBag, array_column($dsBags, 'maTuiBaiThi'), true)) {
                 $papers = $ctrl->layThongTinCapNhat($selectedBag);
@@ -306,6 +328,7 @@ if (!$dbError) {
                     $testCsvPath = $candidatePath;
                 }
             }
+            $bagArgs = ['uc' => $uc, 'maKyThi' => $selectedKyThi, 'diemthi' => $selectedSite, 'mon' => $selectedMon, 'tui' => $selectedBag];
             $previewRows = $_SESSION['m4_preview'][$previewKey] ?? [];
             $hasPreviewErrors = (bool)array_filter($previewRows, static fn($r) => ($r['error'] ?? '') !== '');
         }
@@ -414,7 +437,7 @@ require __DIR__ . '/../../includes/header.php';
 <div class="page-heading m4-no-print">
     <div>
         <h1><?= m4H($pageTitle) ?></h1>
-        <p><a href="<?= m4H(m4Url()) ?>">← Quay lại Module 4 (Điểm &amp; Phúc khảo)</a></p>
+        <p><a href="<?= m4H(m4Url()) ?>">← Quay lại Điểm &amp; Phúc khảo</a></p>
     </div>
 </div>
 
@@ -658,7 +681,7 @@ m4UpdateRolePreview();
 <!-- ========================================================================
      BOUNDARY: GD_TraCuuDiemThi (Use Case: Tra cứu điểm thi & kết quả)
 ========================================================================= -->
-<?php if (count($dsKyThiTS) > 1): ?>
+<?php if (!empty($dsKyThiTS)): ?>
 <div class="m4-panel m4-no-print">
     <form method="get" action="<?= m4H(m4Url()) ?>" class="m4-form-row">
         <input type="hidden" name="uc" value="tra-cuu">
@@ -786,13 +809,27 @@ $nh = $traCuuData['nhapHoc'];
         <div>
             <h2><?= $isAppeal ? 'Chọn túi bài thi phúc khảo' : 'Chọn túi bài thi cần cập nhật điểm' ?></h2>
             <p><?= $isAppeal
-                ? 'Chọn lần lượt Điểm thi → Môn thi → Phòng thi / Túi bài đã có điểm gốc để upload file phúc khảo.'
-                : 'Chọn lần lượt Điểm thi → Môn thi → Mã túi bài (đã cập nhật phách & mã bì) để đối chiếu và nhập điểm.' ?></p>
+                ? 'Chọn lần lượt Kỳ thi → Điểm thi → Môn thi → Phòng thi / Túi bài đã có điểm gốc để upload file phúc khảo.'
+                : 'Chọn lần lượt Kỳ thi → Điểm thi → Môn thi → Mã túi bài (đã cập nhật phách & mã bì) để đối chiếu và nhập điểm.' ?></p>
         </div>
     </div>
 
     <form method="get" action="<?= m4H(m4Url()) ?>" class="m4-form-row">
         <input type="hidden" name="uc" value="<?= m4H($uc) ?>">
+
+        <div class="m4-field" style="min-width:260px">
+            <label for="m4KyThiFilter">0. Kỳ thi</label>
+            <select name="maKyThi" id="m4KyThiFilter" onchange="this.form.diemthi.value='';this.form.mon.value='';this.form.tui.value='';this.form.submit()">
+                <?php if (!$dsKyThi): ?>
+                    <option value="">-- Chưa có dữ liệu kỳ thi --</option>
+                <?php endif; ?>
+                <?php foreach ($dsKyThi as $kt): ?>
+                    <option value="<?= m4H($kt['maKyThi']) ?>" <?= $selectedKyThi === $kt['maKyThi'] ? 'selected' : '' ?>>
+                        <?= m4H($kt['tenKyThi']) ?> (<?= m4H($kt['trangThai']) ?>)
+                    </option>
+                <?php endforeach; ?>
+            </select>
+        </div>
 
         <div class="m4-field">
             <label for="m4SiteSelect">1. Điểm thi</label>
@@ -867,6 +904,9 @@ foreach ($papers as $p) {
                 — <?= m4H($firstPaper['maTuiBaiThi']) ?>
             </h2>
             <p>
+                <?php if (!empty($firstPaper['tenKyThi'])): ?>
+                    Kỳ thi: <strong><?= m4H($firstPaper['tenKyThi']) ?></strong> ·
+                <?php endif; ?>
                 Điểm thi: <strong><?= m4H($firstPaper['tenDiaDiem']) ?></strong> ·
                 Môn: <strong><?= m4H($firstPaper['tenMon']) ?></strong> ·
                 Phòng: <strong><?= m4H($firstPaper['tenPhong']) ?></strong> ·
