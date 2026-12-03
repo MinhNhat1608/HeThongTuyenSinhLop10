@@ -391,7 +391,21 @@ $ucMeta = [
     .m1-modal { background: #fff; border-radius: 14px; max-width: 440px; width: 100%; padding: 24px; box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25); }
     .m1-modal h3 { margin: 0 0 8px; font-size: 1.1rem; color: #0f172a; }
     .m1-modal p { margin: 0 0 18px; color: #475569; line-height: 1.5; font-size: 0.92rem; }
+    .m1-student-flow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0 0 18px; }
+    .m1-flow-step { display: flex; align-items: center; gap: 10px; min-height: 58px; padding: 10px 12px; border: 1px solid #dbe4ef; border-radius: 11px; background: #fff; color: #475569; }
+    .m1-flow-step.active { border-color: #93c5fd; background: #eff6ff; color: #123b65; }
+    .m1-flow-step.done { border-color: #a7f3d0; background: #ecfdf5; color: #166534; }
+    .m1-flow-number { display: grid; place-items: center; flex: 0 0 30px; height: 30px; border-radius: 50%; background: #e2e8f0; font-weight: 700; }
+    .m1-flow-step.active .m1-flow-number { background: #2563eb; color: #fff; }
+    .m1-flow-step.done .m1-flow-number { background: #16a34a; color: #fff; }
+    .m1-flow-copy strong { display: block; font-size: .86rem; }
+    .m1-flow-copy small { display: block; margin-top: 2px; font-size: .76rem; color: #64748b; }
+    .m1-student-hint { padding: 11px 13px; margin: 0 0 16px; border-radius: 9px; background: #f1f7fd; color: #385a78; line-height: 1.5; }
+    .m1-nv-card { background: #fff; padding: 18px; }
+    .m1-nv-card .m1-select { min-height: 44px; width: 100%; }
+    .m1-student-submit { min-height: 46px; padding-inline: 20px; }
     @media (max-width: 820px) { .m1-nv-card { grid-template-columns: 1fr; } }
+    @media (max-width: 640px) { .m1-student-flow { grid-template-columns: 1fr; } .m1-flow-step { min-height: 50px; } .m1-panel { padding: 16px; } .m1-student-submit { width: 100%; justify-content: center; } }
 </style>
 
 <a href="<?= htmlspecialchars($baseUrl) ?>modules/module1/index.php" class="m1-back">&larr; Quay lại Hồ sơ &amp; Nguyện vọng</a>
@@ -400,10 +414,19 @@ $ucMeta = [
     <div>
         <h1><?= htmlspecialchars($ucMeta[$uc]['title']) ?></h1>
     </div>
-    <div class="m1-role-pill">
+    <?php if ($currentRole !== 'VT_TS'): ?><div class="m1-role-pill">
         <span>Vai trò: <strong><?= htmlspecialchars($_SESSION['user']['role'] ?? $currentRole) ?></strong></span>
-    </div>
+    </div><?php endif; ?>
 </div>
+
+<?php if ($currentRole === 'VT_TS' && in_array($uc, ['dang-ky-nv', 'cap-nhat-nv'], true)): ?>
+    <?php $studentStep = $uc === 'cap-nhat-nv' ? 3 : 2; ?>
+    <div class="m1-student-flow" aria-label="Các bước đăng ký nguyện vọng">
+        <div class="m1-flow-step done"><span class="m1-flow-number">✓</span><span class="m1-flow-copy"><strong>Hồ sơ dự thi</strong><small>Đã được trường tạo</small></span></div>
+        <div class="m1-flow-step <?= $studentStep === 2 ? 'active' : 'done' ?>"><span class="m1-flow-number"><?= $studentStep === 2 ? '2' : '✓' ?></span><span class="m1-flow-copy"><strong>Chọn nguyện vọng</strong><small>NV1 bắt buộc, NV2–NV3 tùy chọn</small></span></div>
+        <div class="m1-flow-step <?= $studentStep === 3 ? 'active' : '' ?>"><span class="m1-flow-number">3</span><span class="m1-flow-copy"><strong>Kiểm tra và xác nhận</strong><small>Được phép cập nhật khi cổng còn mở</small></span></div>
+    </div>
+<?php endif; ?>
 
 <?php if ($dbError): ?>
     <div class="m1-alert m1-alert-error"><?= htmlspecialchars($dbError) ?></div>
@@ -963,14 +986,12 @@ $ucMeta = [
         <?php elseif (!$hoSo): ?>
             <div class="m1-panel">
                 <div class="m1-panel-head"><h3>Xác nhận tham gia dự thi</h3></div>
-                <div class="m1-alert m1-alert-warn">
-                    Để thực hiện đăng ký nguyện vọng, thí sinh <strong><?= htmlspecialchars($thiSinh['hoTen']) ?></strong> cần xác nhận tham gia dự thi kỳ thi hiện tại.
-                </div>
+                <div class="m1-student-hint">Xin chào <strong><?= htmlspecialchars($thiSinh['hoTen']) ?></strong>. Xác nhận tham gia dự thi để tiếp tục chọn nguyện vọng cho kỳ tuyển sinh hiện tại.</div>
                 <form method="POST">
                     <input type="hidden" name="csrf" value="<?= htmlspecialchars($_SESSION['csrf']) ?>">
                     <input type="hidden" name="uc" value="dang-ky-nv">
-                    <button type="submit" name="action" value="xac_nhan_du_thi" class="m1-btn m1-btn-primary">
-                        Tôi xác nhận có tham gia dự thi
+                    <button type="submit" name="action" value="xac_nhan_du_thi" class="m1-btn m1-btn-primary m1-student-submit">
+                        Xác nhận tham gia dự thi <span aria-hidden="true">→</span>
                     </button>
                 </form>
             </div>
@@ -1056,9 +1077,9 @@ $ucMeta = [
                         <span class="m1-badge bg-blue">Hạn chót: <?= date('d/m/Y H:i', strtotime($cong['hanChot'])) ?></span>
                     <?php endif; ?>
                 </div>
-                <p style="color:#475569; margin-top:0;">
+                <p class="m1-student-hint">
                     Thí sinh: <strong><?= htmlspecialchars($thiSinh['hoTen']) ?></strong> | CCCD: <?= htmlspecialchars($thiSinh['cccdMaDinhDanh']) ?> | Mã hồ sơ: <strong><?= htmlspecialchars($hoSo['maHoSo']) ?></strong>.
-                    <br><small>Lưu ý: NV1 là bắt buộc. NV2, NV3 là tùy chọn nhưng không được chọn trùng Trường và Hệ xét tuyển.</small>
+                    <br><small>Chọn NV1 trước. NV2 và NV3 không bắt buộc; không chọn trùng trường và hệ xét tuyển. Bạn sẽ được xem lại trước khi xác nhận chính thức.</small>
                 </p>
 
                 <form method="POST">
@@ -1099,8 +1120,8 @@ $ucMeta = [
                     <?php endforeach; ?>
 
                     <div style="margin-top:16px;">
-                        <button type="submit" name="action" value="kiem_tra_luu_nv" class="m1-btn m1-btn-primary">
-                            Kiểm tra &amp; Lưu nguyện vọng
+                        <button type="submit" name="action" value="kiem_tra_luu_nv" class="m1-btn m1-btn-primary m1-student-submit">
+                            Xem lại nguyện vọng <span aria-hidden="true">→</span>
                         </button>
                     </div>
                 </form>
