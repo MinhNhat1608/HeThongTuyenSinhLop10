@@ -11,19 +11,13 @@ if (!empty($_REQUEST['uc'])) {
 }
 
 if ($currentRole === 'VT_SO') {
-    $pageDescription = 'Quản lý chỉ tiêu tuyển sinh cấp Sở và theo dõi tiếp nhận hồ sơ dự thi.';
+    $pageDescription = 'Quản lý và phê duyệt chỉ tiêu tuyển sinh cấp Sở.';
     $features = [
         [
             'title' => 'Phân bổ chỉ tiêu tuyển sinh',
             'desc' => 'Thiết lập, kiểm tra sức chứa và phê duyệt chỉ tiêu theo trường THPT.',
             'icon' => '🎯',
             'href' => '?uc=phan-bo',
-        ],
-        [
-            'title' => 'Lập hồ sơ dự thi',
-            'desc' => 'Nhập danh sách học sinh từ Excel, tạo hồ sơ dự thi và cấp tài khoản thí sinh.',
-            'icon' => '📥',
-            'href' => '?uc=lap-ho-so',
         ],
     ];
 } elseif ($currentRole === 'VT_THCS') {

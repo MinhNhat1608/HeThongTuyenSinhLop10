@@ -834,7 +834,6 @@ INSERT IGNORE INTO QUYEN (maQuyen, tenQuyen, moTa) VALUES
 
 INSERT IGNORE INTO VAI_TRO_QUYEN (maVaiTro, maQuyen) VALUES
 ('VT_SO',   'Q_PB_CT'),
-('VT_SO',   'Q_LAP_HS'),
 ('VT_THCS', 'Q_LAP_HS'),
 ('VT_TS',   'Q_DK_NV'),
 ('VT_TS',   'Q_CN_NV');

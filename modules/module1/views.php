@@ -32,6 +32,7 @@ if (!in_array($uc, $validUcs, true)) {
 
 $roleUcs = match ($currentRole) {
     'VT_SO' => ['phan-bo', 'lap-ho-so'],
+    'VT_SO' => ['phan-bo'],
     'VT_THCS' => ['lap-ho-so'],
     'VT_TS' => ['dang-ky-nv', 'cap-nhat-nv'],
     default => [],
@@ -311,19 +312,15 @@ require __DIR__ . '/../../includes/header.php';
 $ucMeta = [
     'phan-bo' => [
         'title' => 'Phân bổ chỉ tiêu tuyển sinh',
-        'sub' => 'Actor: Cán bộ Sở GD&ĐT — Nhập chỉ tiêu (Thường, Chuyên, Tích hợp), kiểm tra sức chứa và phê duyệt khóa dữ liệu.',
     ],
     'lap-ho-so' => [
         'title' => 'Lập hồ sơ dự thi',
-        'sub' => 'Actor: Cán bộ Trường THCS — Nhập danh sách thí sinh từ tệp Excel (.xlsx), kiểm tra hợp lệ và cấp tài khoản.',
     ],
     'dang-ky-nv' => [
         'title' => 'Đăng ký nguyện vọng',
-        'sub' => 'Actor: Thí sinh — Chọn Trường THPT và Hệ xét tuyển (Thường, Chuyên, Tích hợp) theo thứ tự NV1, NV2, NV3.',
     ],
     'cap-nhat-nv' => [
         'title' => 'Cập nhật nguyện vọng',
-        'sub' => 'Actor: Thí sinh — Điều chỉnh Trường THPT, Hệ xét tuyển hoặc thứ tự ưu tiên trong thời hạn cổng mở.',
     ],
 ];
 ?>
@@ -390,7 +387,6 @@ $ucMeta = [
 <div class="m1-head">
     <div>
         <h1><?= htmlspecialchars($ucMeta[$uc]['title']) ?></h1>
-        <p><?= htmlspecialchars($ucMeta[$uc]['sub']) ?></p>
     </div>
     <div class="m1-role-pill">
         <span>Vai trò: <strong><?= htmlspecialchars($_SESSION['user']['role'] ?? $currentRole) ?></strong></span>
