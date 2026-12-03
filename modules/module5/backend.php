@@ -200,23 +200,22 @@ class DK_PheDuyetKQTS {
                 $chiTieuConLai[$key] = (int)$row['soLuongChiTieu'];
             }
 
-            // Lấy danh sách hồ sơ đủ điều kiện và điểm ưu tiên + điểm thi
+            // Lấy danh sách hồ sơ đủ điều kiện; điểm xét tuyển sẽ lấy theo hệ của từng nguyện vọng.
             $stmtTS = $this->db->prepare("
-                SELECT hs.maHoSo, ts.maThiSinh, ts.hoTen, pb.soBaoDanh,
-                       fn_TinhTongDiemXetTuyen(hs.maHoSo, 'HE_THUONG') AS tongDiemThuong,
-                       fn_TinhTongDiemXetTuyen(hs.maHoSo, 'HE_CHUYEN') AS tongDiemChuyen
+                SELECT hs.maHoSo, ts.maThiSinh, ts.hoTen, pb.soBaoDanh
                 FROM HO_SO_DU_THI hs
                 JOIN THI_SINH ts ON hs.maThiSinh = ts.maThiSinh
                 JOIN PHAN_BO_THI_SINH pb ON pb.maHoSo = hs.maHoSo
                 WHERE hs.maKyThi = ? AND hs.trangThai = 'Đã duyệt'
-                ORDER BY tongDiemThuong DESC, pb.soBaoDanh ASC
+                ORDER BY pb.soBaoDanh ASC
             ");
             $stmtTS->execute([$maKyThi]);
             $dsThiSinh = $stmtTS->fetchAll();
 
             // Lấy tất cả nguyện vọng đã xác nhận của kỳ thi
             $stmtNV = $this->db->prepare("
-                SELECT nv.* FROM NGUYEN_VONG nv
+                SELECT nv.*, fn_TinhTongDiemXetTuyen(hs.maHoSo, nv.maHeXetTuyen) AS tongDiemXetTuyen
+                FROM NGUYEN_VONG nv
                 JOIN HO_SO_DU_THI hs ON nv.maHoSo = hs.maHoSo
                 WHERE hs.maKyThi = ? AND nv.trangThai = 'Đã xác nhận'
                 ORDER BY nv.maHoSo ASC, nv.thuTuUuTien ASC
@@ -249,9 +248,7 @@ class DK_PheDuyetKQTS {
 
                     foreach ($nvByHoSo[$maHoSo] ?? [] as $nv) {
                         if ((int)$nv['thuTuUuTien'] === $vong) {
-                            $diemXet = ($nv['maHeXetTuyen'] === 'HE_CHUYEN')
-                                ? (float)$ts['tongDiemChuyen']
-                                : (float)$ts['tongDiemThuong'];
+                            $diemXet = (float)$nv['tongDiemXetTuyen'];
                             $ungVienVong[] = [
                                 'ts' => $ts,
                                 'nv' => $nv,
@@ -303,9 +300,10 @@ class DK_PheDuyetKQTS {
                         $kq['tongDiemXetTuyen'], $kq['nguyenVongTrungTuyen'], 'Trúng tuyển'
                     ]);
                 } else {
+                    $nguyenVongDau = $nvByHoSo[$maHoSo][0] ?? null;
                     $stmtInsert->execute([
                         $maKetQua, $maHoSo, null, $maQuyTac,
-                        (float)$ts['tongDiemThuong'], null, 'Không trúng tuyển'
+                        (float)($nguyenVongDau['tongDiemXetTuyen'] ?? 0), null, 'Không trúng tuyển'
                     ]);
                 }
             }

@@ -98,7 +98,7 @@ if ($uc === 'bao-cao' && !isset($_REQUEST['maKyThi']) && !$dbError) {
     $stmtKyThiCoKetQua = $pdo->query("SELECT hs.maKyThi FROM KET_QUA_XET_TUYEN kq JOIN HO_SO_DU_THI hs ON hs.maHoSo=kq.maHoSo JOIN KY_THI kt ON kt.maKyThi=hs.maKyThi WHERE kq.trangThai='Đã phê duyệt' ORDER BY kt.ngayBatDau DESC LIMIT 1");
     $selectedKyThi = $stmtKyThiCoKetQua->fetchColumn() ?: $selectedKyThi;
 }
-$selectedTruong = $_REQUEST['maTruongTHPT'] ?? ($dsTruongTHPT[0]['maTruongTHPT'] ?? 'THPT01');
+$selectedTruong = $_REQUEST['maTruongTHPT'] ?? ($dsTruongTHPT[0]['maTruongTHPT'] ?? '');
 if ($currentRole === 'VT_THPT') {
     $selectedTruong = $_SESSION['maTruongTHPT'] ?? '';
     if ($selectedTruong === '' || (!$dbError && !in_array($selectedTruong, array_column($dsTruongTHPT, 'maTruongTHPT'), true))) {
