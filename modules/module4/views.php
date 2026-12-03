@@ -287,7 +287,7 @@ if (!$dbError) {
             $dsUsers = $ctrlPhanQuyen->LayDSNguoiDung();
             $dsRoles = $ctrlPhanQuyen->LayDSVaiTro();
             $dsQuyen = $ctrlPhanQuyen->LayDSQuyen();
-            $dsTruongTHPT = $pdo->query("SELECT maTruongTHPT, tenTruong FROM TRUONG_THPT ORDER BY tenTruong")->fetchAll();
+            $dsTruongTHPT = getSchoolsWithLocality($pdo);
             $dsTruongTHCS = $pdo->query("SELECT maTruongTHCS, tenTruong FROM TRUONG_THCS ORDER BY tenTruong")->fetchAll();
             if ($targetUserId !== '') {
                 $targetUserInfo = $ctrlPhanQuyen->LayThongTinPhanQuyen($targetUserId);
@@ -560,10 +560,12 @@ $postedRole = trim((string)($_POST['maVaiTro'] ?? ($targetUserInfo['maVaiTroChin
                 <label for="m4ThptSelect">Trường THPT phụ trách (nếu là Cán bộ THPT)</label>
                 <select name="maTruongTHPT" id="m4ThptSelect">
                     <option value="">-- Chọn trường THPT --</option>
-                    <?php foreach ($dsTruongTHPT as $thpt): ?>
-                        <option value="<?= m4H($thpt['maTruongTHPT']) ?>" <?= ($targetUserInfo['maTruongTHPT'] ?? '') === $thpt['maTruongTHPT'] ? 'selected' : '' ?>>
-                            <?= m4H($thpt['tenTruong']) ?>
-                        </option>
+                    <?php foreach (groupSchoolsByWard($dsTruongTHPT) as $ward => $wardSchools): ?>
+                        <optgroup label="<?= m4H($ward) ?>">
+                            <?php foreach ($wardSchools as $thpt): ?>
+                                <option value="<?= m4H($thpt['maTruongTHPT']) ?>" <?= ($targetUserInfo['maTruongTHPT'] ?? '') === $thpt['maTruongTHPT'] ? 'selected' : '' ?>><?= m4H($thpt['tenTruong']) ?></option>
+                            <?php endforeach; ?>
+                        </optgroup>
                     <?php endforeach; ?>
                 </select>
             </div>

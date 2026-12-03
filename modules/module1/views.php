@@ -25,36 +25,45 @@ $currentRole = $_SESSION['vaiTro'] ?? '';
 
 $uc = $_REQUEST['uc'] ?? ($currentRole === 'VT_TS' ? 'dang-ky-nv' : ($currentRole === 'VT_THCS' ? 'lap-ho-so' : 'phan-bo'));
 $validUcs = ['phan-bo', 'lap-ho-so', 'dang-ky-nv', 'cap-nhat-nv'];
+$module1PermissionByUc = [
+    'phan-bo' => 'Q_PB_CT',
+    'lap-ho-so' => 'Q_LAP_HS',
+    'dang-ky-nv' => 'Q_DK_NV',
+    'cap-nhat-nv' => 'Q_CN_NV',
+];
 if (!in_array($uc, $validUcs, true)) {
     header('Location: ' . $baseUrl . 'modules/module1/index.php');
     exit;
 }
 
-$roleUcs = match ($currentRole) {
-    'VT_SO' => ['phan-bo'],
-    'VT_THCS' => ['lap-ho-so'],
-    'VT_TS' => ['dang-ky-nv', 'cap-nhat-nv'],
-    default => [],
-};
-if (!in_array($uc, $roleUcs, true)) {
-    $allowedRoleLabel = match ($uc) {
-        'phan-bo' => 'Cán bộ Sở GD&ĐT',
-        'lap-ho-so' => 'Cán bộ Trường THCS',
-        'dang-ky-nv', 'cap-nhat-nv' => 'Thí sinh',
-        default => 'vai trò phù hợp',
-    };
+$module1Permissions = [];
+if (!$dbError) {
+    try {
+        $permissionStmt = $pdo->prepare('SELECT maQuyen FROM VAI_TRO_QUYEN WHERE maVaiTro = ?');
+        $permissionStmt->execute([$currentRole]);
+        $module1Permissions = $permissionStmt->fetchAll(PDO::FETCH_COLUMN);
+    } catch (Throwable $e) {
+        $dbError = 'Không thể đọc quyền Module 1 từ bảng VAI_TRO_QUYEN. Hãy kiểm tra schema chung của hệ thống.';
+    }
+}
+$hasModule1Permission = static fn(string $permission): bool => in_array($permission, $module1Permissions, true);
+
+if (!$dbError && !$hasModule1Permission($module1PermissionByUc[$uc])) {
     http_response_code(403);
+    $deniedUcTitle = [
+        'phan-bo' => 'Phân bổ chỉ tiêu tuyển sinh',
+        'lap-ho-so' => 'Lập hồ sơ dự thi',
+        'dang-ky-nv' => 'Đăng ký nguyện vọng',
+        'cap-nhat-nv' => 'Cập nhật nguyện vọng',
+    ][$uc];
+    $pageTitle = $deniedUcTitle;
     require __DIR__ . '/../../includes/header.php';
     ?>
-    <div style="background:#fff;border:1px solid #fecaca;border-left:5px solid #dc2626;border-radius:14px;padding:24px;max-width:680px;box-shadow:0 2px 8px rgba(15,23,42,0.04);">
-        <h2 style="margin:0 0 8px;color:#991b1b;">Không có quyền truy cập</h2>
-        <p style="margin:0 0 16px;color:#475569;line-height:1.5;">
-            Tài khoản hiện tại không có quyền sử dụng chức năng này. Chức năng này chỉ dành cho <strong><?= htmlspecialchars($allowedRoleLabel) ?></strong>.
-        </p>
-        <a href="<?= htmlspecialchars($baseUrl) ?>modules/module1/index.php"
-           style="display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border-radius:8px;background:#1d5d90;color:#fff;font-weight:600;text-decoration:none;">
-            &larr; Quay lại Hồ sơ &amp; Nguyện vọng
-        </a>
+    <div class="panel access-denied-panel" role="alert">
+        <div class="access-denied-icon" aria-hidden="true">🔒</div>
+        <h2>Bạn không có quyền truy cập</h2>
+        <p>Tài khoản hiện tại chưa được cấp quyền <strong><?= htmlspecialchars($deniedUcTitle) ?></strong>. Vui lòng liên hệ quản trị viên để được cấp quyền phù hợp.</p>
+        <a href="<?= htmlspecialchars($baseUrl) ?>modules/module1/index.php" class="access-denied-link">&larr; Quay lại danh sách chức năng</a>
     </div>
     <?php
     require __DIR__ . '/../../includes/footer.php';
@@ -100,6 +109,23 @@ $flashSuccess = null;
 $flashError = null;
 $flashWarning = null;
 
+$module1PermissionByAction = [
+    'kiem_tra_chi_tieu' => 'Q_PB_CT',
+    'phe_duyet_chi_tieu' => 'Q_PB_CT',
+    'huy_phan_bo' => 'Q_PB_CT',
+    'tai_len_excel' => 'Q_LAP_HS',
+    'tao_ho_so' => 'Q_LAP_HS',
+    'dong_bang_tai_khoan' => 'Q_LAP_HS',
+    'huy_lap_ho_so' => 'Q_LAP_HS',
+    'xac_nhan_du_thi' => 'Q_DK_NV',
+    'kiem_tra_luu_nv' => 'Q_DK_NV',
+    'xac_nhan_chinh_thuc_nv' => 'Q_DK_NV',
+    'chua_xac_nhan_nv' => 'Q_DK_NV',
+    'luu_thay_doi_nv' => 'Q_CN_NV',
+    'xac_nhan_cap_nhat_nv' => 'Q_CN_NV',
+    'huy_bo_cap_nhat' => 'Q_CN_NV',
+];
+
 // Trạng thái riêng cho từng Use Case
 $pbValidation = null;
 $pbSubmittedInput = [];
@@ -133,6 +159,11 @@ if (!$dbError && $_SERVER['REQUEST_METHOD'] === 'POST') {
     try {
         if (!hash_equals($_SESSION['csrf'] ?? '', $_POST['csrf'] ?? '')) {
             throw new RuntimeException('Phiên thao tác không hợp lệ. Vui lòng tải lại trang và thử lại.');
+        }
+
+        $requiredPermission = $module1PermissionByAction[$_POST['action'] ?? ''] ?? null;
+        if ($requiredPermission !== null && !$hasModule1Permission($requiredPermission)) {
+            throw new RuntimeException('Bạn không có quyền thực hiện thao tác này. Vui lòng liên hệ quản trị viên để được cấp quyền.');
         }
 
         // --------------------------------------------------------------------
@@ -336,6 +367,20 @@ if (!$dbError && $_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 require __DIR__ . '/../../includes/header.php';
+?>
+<style>
+    .m1-school-pagebar{display:flex;align-items:end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:0 0 14px;padding:14px 16px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px}
+    .m1-school-search{display:grid;gap:6px;min-width:min(100%,320px);font-size:13px;font-weight:600;color:#334155}
+    .m1-school-search input{width:100%;min-height:40px;padding:8px 12px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#0f172a;font:inherit;font-weight:400}
+    .m1-school-search input:focus{outline:3px solid rgba(37,99,235,.14);border-color:#2563eb}
+    .m1-school-page-controls{display:flex;align-items:center;gap:8px}
+    .m1-school-page-count{font-size:13px;color:#64748b;margin-right:6px}
+    .m1-school-page-number{min-width:92px;text-align:center;font-size:13px;font-weight:600;color:#1e3a5f}
+    .m1-school-page-controls button{min-width:38px;min-height:38px;padding:4px 10px}
+    .m1-school-page-controls button:disabled{opacity:.45;cursor:not-allowed}
+    @media(max-width:640px){.m1-school-pagebar{align-items:stretch}.m1-school-search{min-width:100%}.m1-school-page-controls{justify-content:space-between}.m1-school-page-count{margin-right:auto}}
+</style>
+<?php
 
 $ucMeta = [
     'phan-bo' => [
@@ -353,62 +398,7 @@ $ucMeta = [
 ];
 ?>
 
-<style>
-    .m1-back { display: inline-flex; align-items: center; gap: 6px; font-size: 0.9rem; font-weight: 600; color: #1d5d90; text-decoration: none; margin-bottom: 12px; }
-    .m1-back:hover { text-decoration: underline; }
-    .m1-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 20px; }
-    .m1-head h1 { font-size: 1.55rem; font-weight: 700; color: #0f172a; margin: 0 0 4px; }
-    .m1-head p { font-size: 0.92rem; color: #64748b; margin: 0; }
-    .m1-role-pill { display: inline-flex; align-items: center; gap: 6px; background: #fff; border: 1px solid #e2e8f0; padding: 6px 12px; border-radius: 10px; font-size: 0.84rem; color: #475569; }
-    .m1-panel { background: #fff; border: 1px solid #e6ebf1; border-radius: 14px; padding: 22px 24px; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04); margin-bottom: 20px; }
-    .m1-panel-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding-bottom: 14px; margin-bottom: 16px; border-bottom: 1px solid #f1f5f9; }
-    .m1-panel-head h3 { margin: 0; font-size: 1.05rem; font-weight: 700; color: #0f172a; }
-    .m1-alert { padding: 12px 16px; border-radius: 10px; margin-bottom: 16px; font-size: 0.92rem; line-height: 1.5; }
-    .m1-alert-success { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
-    .m1-alert-error { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
-    .m1-alert-warn { background: #fffbeb; color: #92400e; border: 1px solid #fde68a; }
-    .m1-alert-info { background: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe; }
-    .m1-filter-row { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; margin-bottom: 16px; }
-    .m1-field { display: flex; flex-direction: column; gap: 5px; }
-    .m1-field label { font-size: 0.84rem; font-weight: 600; color: #475569; }
-    .m1-input, .m1-select { padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.9rem; color: #0f172a; background: #fff; min-width: 210px; font-family: inherit; }
-    .m1-num-input { width: 105px; padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.9rem; text-align: right; font-weight: 600; }
-    .m1-num-input:disabled, .m1-num-input[readonly] { background: #f8fafc; color: #475569; cursor: not-allowed; }
-    .m1-input-err { border-color: #dc2626 !important; background: #fef2f2 !important; color: #991b1b; }
-    .m1-input-warn { border-color: #d97706 !important; background: #fffbeb !important; }
-    .m1-btn { padding: 9px 16px; border: none; border-radius: 8px; font-weight: 600; font-size: 0.88rem; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; font-family: inherit; }
-    .m1-btn-primary { background: #1d5d90; color: #fff; }
-    .m1-btn-primary:hover { background: #123b65; }
-    .m1-btn-success { background: #16a34a; color: #fff; }
-    .m1-btn-success:hover { background: #15803d; }
-    .m1-btn-secondary { background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; }
-    .m1-btn-secondary:hover { background: #e2e8f0; }
-    .m1-btn-danger { background: #dc2626; color: #fff; }
-    .m1-btn-warning { background: #f59e0b; color: #fff; }
-    .m1-btn:disabled { opacity: 0.55; cursor: not-allowed; }
-    .m1-table-wrap { overflow-x: auto; }
-    .m1-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
-    .m1-table th, .m1-table td { padding: 11px 12px; border-bottom: 1px solid #eef2f6; text-align: left; vertical-align: top; }
-    .m1-table th { background: #f8fafc; font-weight: 600; color: #475569; font-size: 0.84rem; white-space: nowrap; }
-    .m1-table tr.row-invalid { background: #fef2f2; }
-    .m1-table tr.row-warn { background: #fffbeb; }
-    .m1-badge { padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; display: inline-block; }
-    .bg-green { background: #dcfce7; color: #166534; }
-    .bg-amber { background: #fef3c7; color: #92400e; }
-    .bg-red { background: #fee2e2; color: #991b1b; }
-    .bg-blue { background: #dbeafe; color: #1e40af; }
-    .bg-gray { background: #f1f5f9; color: #475569; }
-    .m1-row-err { color: #b91c1c; font-size: 0.8rem; margin-top: 4px; }
-    .m1-row-warn { color: #b45309; font-size: 0.8rem; margin-top: 4px; font-weight: 600; }
-    .m1-nv-card { border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; margin-bottom: 12px; background: #fafcff; display: grid; grid-template-columns: 110px 1fr 240px auto; gap: 12px; align-items: end; }
-    .m1-nv-badge { font-weight: 700; font-size: 0.95rem; color: #123b65; background: #e8f2fb; padding: 9px 12px; border-radius: 8px; text-align: center; }
-    .m1-modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45); display: none; place-items: center; z-index: 60; padding: 16px; }
-    .m1-modal-backdrop.open { display: grid; }
-    .m1-modal { background: #fff; border-radius: 14px; max-width: 440px; width: 100%; padding: 24px; box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25); }
-    .m1-modal h3 { margin: 0 0 8px; font-size: 1.1rem; color: #0f172a; }
-    .m1-modal p { margin: 0 0 18px; color: #475569; line-height: 1.5; font-size: 0.92rem; }
-    @media (max-width: 820px) { .m1-nv-card { grid-template-columns: 1fr; } }
-</style>
+
 
 <a href="<?= htmlspecialchars($baseUrl) ?>modules/module1/index.php" class="m1-back">&larr; Quay lại Hồ sơ &amp; Nguyện vọng</a>
 
@@ -494,6 +484,19 @@ $ucMeta = [
                     <input type="hidden" name="csrf" value="<?= htmlspecialchars($_SESSION['csrf']) ?>">
                     <input type="hidden" name="uc" value="phan-bo">
                     <input type="hidden" name="maKeHoach" value="<?= htmlspecialchars($activeKeHoachId) ?>">
+
+                    <div class="m1-school-pagebar" id="pb-school-pagebar">
+                        <label class="m1-school-search">
+                            <span>Tìm trường</span>
+                            <input type="search" id="pb-school-search" placeholder="Nhập tên trường hoặc phường..." autocomplete="off">
+                        </label>
+                        <div class="m1-school-page-controls" aria-label="Phân trang danh sách trường">
+                            <span id="pb-school-count" class="m1-school-page-count"></span>
+                            <button type="button" class="m1-btn m1-btn-secondary" id="pb-school-prev" aria-label="Trang trước">‹</button>
+                            <span id="pb-school-page" class="m1-school-page-number"></span>
+                            <button type="button" class="m1-btn m1-btn-secondary" id="pb-school-next" aria-label="Trang sau">›</button>
+                        </div>
+                    </div>
 
                     <div class="m1-table-wrap">
                         <table class="m1-table">
@@ -620,6 +623,55 @@ $ucMeta = [
                 </div>
 
                 <script>
+                    (function () {
+                        const table = document.querySelector('#formPhanBo .m1-table');
+                        const pagebar = document.getElementById('pb-school-pagebar');
+                        if (!table || !pagebar) return;
+
+                        const rows = Array.from(table.querySelectorAll('tbody tr'));
+                        const search = document.getElementById('pb-school-search');
+                        const count = document.getElementById('pb-school-count');
+                        const pageLabel = document.getElementById('pb-school-page');
+                        const previous = document.getElementById('pb-school-prev');
+                        const next = document.getElementById('pb-school-next');
+                        const pageSize = 20;
+                        let filteredRows = rows;
+                        let currentPage = 1;
+
+                        function renderPage() {
+                            const totalPages = Math.max(1, Math.ceil(filteredRows.length / pageSize));
+                            currentPage = Math.min(Math.max(1, currentPage), totalPages);
+                            const start = (currentPage - 1) * pageSize;
+                            const end = Math.min(start + pageSize, filteredRows.length);
+                            const visible = new Set(filteredRows.slice(start, end));
+
+                            rows.forEach(function (row) { row.hidden = !visible.has(row); });
+                            count.textContent = filteredRows.length
+                                ? `Hiển thị ${start + 1}–${end} / ${filteredRows.length} trường`
+                                : 'Không tìm thấy trường phù hợp';
+                            pageLabel.textContent = `Trang ${currentPage} / ${totalPages}`;
+                            previous.disabled = currentPage <= 1;
+                            next.disabled = currentPage >= totalPages;
+                        }
+
+                        search.addEventListener('input', function () {
+                            const term = search.value.trim().toLocaleLowerCase('vi');
+                            filteredRows = rows.filter(function (row) {
+                                return row.textContent.toLocaleLowerCase('vi').includes(term);
+                            });
+                            currentPage = 1;
+                            renderPage();
+                        });
+                        previous.addEventListener('click', function () { currentPage--; renderPage(); });
+                        next.addEventListener('click', function () { currentPage++; renderPage(); });
+
+                        const firstIssue = rows.findIndex(function (row) {
+                            return row.classList.contains('row-invalid') || row.classList.contains('row-warn');
+                        });
+                        if (firstIssue >= 0) currentPage = Math.floor(firstIssue / pageSize) + 1;
+                        renderPage();
+                    })();
+
                     document.querySelectorAll('.pb-calc').forEach(function (inp) {
                         inp.addEventListener('input', function () {
                             const row = inp.closest('tr');
@@ -1131,11 +1183,15 @@ $ucMeta = [
                                 <label>Trường THPT <?= $slot === 1 ? '(Bắt buộc)' : '(Tùy chọn)' ?></label>
                                 <select name="nv[<?= $slot ?>][maTruongTHPT]" class="m1-select" style="width:100%;">
                                     <option value="">-- Không chọn --</option>
-                                    <?php foreach ($dsTruong as $tr): ?>
-                                        <option value="<?= htmlspecialchars($tr['maTruongTHPT']) ?>"
-                                            <?= $formValues[$slot]['maTruongTHPT'] === $tr['maTruongTHPT'] ? 'selected' : '' ?>>
-                                            <?= htmlspecialchars($tr['tenTruong']) ?> (<?= htmlspecialchars($tr['maTruongTHPT']) ?>)
-                                        </option>
+                                    <?php foreach (groupSchoolsByWard($dsTruong) as $ward => $wardSchools): ?>
+                                        <optgroup label="<?= htmlspecialchars($ward) ?>">
+                                            <?php foreach ($wardSchools as $tr): ?>
+                                                <option value="<?= htmlspecialchars($tr['maTruongTHPT']) ?>"
+                                                    <?= $formValues[$slot]['maTruongTHPT'] === $tr['maTruongTHPT'] ? 'selected' : '' ?>>
+                                                    <?= htmlspecialchars($tr['tenTruong']) ?> (<?= htmlspecialchars($tr['maTruongTHPT']) ?>)
+                                                </option>
+                                            <?php endforeach; ?>
+                                        </optgroup>
                                     <?php endforeach; ?>
                                 </select>
                             </div>
@@ -1296,11 +1352,14 @@ $ucMeta = [
                                     <label>Trường THPT</label>
                                     <select name="nv[<?= $slot ?>][maTruongTHPT]" class="m1-select cn-truong" style="width:100%;">
                                         <option value="">-- Không chọn --</option>
-                                        <?php foreach ($dsTruong as $tr): ?>
-                                            <option value="<?= htmlspecialchars($tr['maTruongTHPT']) ?>"
-                                                <?= $formValues[$slot]['maTruongTHPT'] === $tr['maTruongTHPT'] ? 'selected' : '' ?>>
-                                                <?= htmlspecialchars($tr['tenTruong']) ?> (<?= htmlspecialchars($tr['maTruongTHPT']) ?>)
-                                            </option>
+                                        <?php foreach (groupSchoolsByWard($dsTruong) as $ward => $wardSchools): ?>
+                                            <optgroup label="<?= htmlspecialchars($ward) ?>">
+                                                <?php foreach ($wardSchools as $tr): ?>
+                                                    <option value="<?= htmlspecialchars($tr['maTruongTHPT']) ?>" <?= $formValues[$slot]['maTruongTHPT'] === $tr['maTruongTHPT'] ? 'selected' : '' ?>>
+                                                        <?= htmlspecialchars($tr['tenTruong']) ?> (<?= htmlspecialchars($tr['maTruongTHPT']) ?>)
+                                                    </option>
+                                                <?php endforeach; ?>
+                                            </optgroup>
                                         <?php endforeach; ?>
                                     </select>
                                 </div>

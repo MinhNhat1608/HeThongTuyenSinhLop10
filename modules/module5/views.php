@@ -5,6 +5,9 @@
 $currentPage = 'module5';
 $pageTitle   = 'Tuyển sinh & Báo cáo';
 
+// File này cũng cần hiểu độc lập trong VS Code; index.php đã nạp config,
+// nhưng require_once bảo đảm các biến dùng chung được khai báo khi mở trực tiếp.
+require_once __DIR__ . '/../../includes/config.php';
 require_once __DIR__ . '/backend.php';
 
 $dbError = null;
@@ -87,7 +90,7 @@ $dsTruongTHPT = [];
 $formatKyThiLabel = static fn(array $kyThi): string => $examLabel($kyThi, true);
 if (!$dbError) {
     $dsKyThi      = $pdo->query("SELECT * FROM KY_THI ORDER BY CASE WHEN trangThai IN ('Đang xét tuyển', 'Đang diễn ra', 'Đang mở') THEN 0 ELSE 1 END, ngayBatDau DESC, maKyThi DESC")->fetchAll();
-    $dsTruongTHPT = $pdo->query("SELECT * FROM TRUONG_THPT ORDER BY maTruongTHPT ASC")->fetchAll();
+    $dsTruongTHPT = getSchoolsWithLocality($pdo);
 }
 
 $selectedKyThi  = $_REQUEST['maKyThi'] ?? ($activeExamId ?? ($dsKyThi[0]['maKyThi'] ?? ''));
@@ -173,48 +176,7 @@ $ucMeta = [
 ];
 ?>
 
-<style>
-    .m5-back { display: inline-flex; align-items: center; gap: 6px; font-size: 0.9rem; font-weight: 600; color: #2563eb; text-decoration: none; margin-bottom: 12px; }
-    .m5-back:hover { text-decoration: underline; }
-    .m5-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 20px; }
-    .m5-head h1 { font-size: 1.55rem; font-weight: 700; color: #0f172a; margin: 0 0 4px; }
-    .m5-head p { font-size: 0.92rem; color: #64748b; margin: 0; }
-    .m5-role-pill { display: inline-flex; align-items: center; gap: 6px; background: #fff; border: 1px solid #e2e8f0; padding: 6px 10px; border-radius: 10px; font-size: 0.84rem; color: #475569; }
-    .m5-role-pill a { padding: 4px 10px; border-radius: 6px; text-decoration: none; font-weight: 600; color: #475569; }
-    .m5-role-pill a.active { background: #2563eb; color: #fff; }
-    .m5-panel { background: #fff; border: 1px solid #e6ebf1; border-radius: 14px; padding: 22px 24px; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04); margin-bottom: 20px; }
-    .m5-panel-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding-bottom: 14px; margin-bottom: 16px; border-bottom: 1px solid #f1f5f9; }
-    .m5-panel-head h3 { margin: 0; font-size: 1.05rem; font-weight: 700; color: #0f172a; }
-    .m5-alert { padding: 12px 16px; border-radius: 10px; margin-bottom: 16px; font-size: 0.92rem; }
-    .m5-alert-success { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
-    .m5-alert-error   { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
-    .m5-alert-warn    { background: #fffbeb; color: #92400e; border: 1px solid #fde68a; }
-    .m5-filter-row { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; margin-bottom: 16px; }
-    .m5-field { display: flex; flex-direction: column; gap: 5px; }
-    .m5-field label { font-size: 0.84rem; font-weight: 600; color: #475569; }
-    .m5-input, .m5-select { padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.9rem; color: #0f172a; background: #fff; min-width: 220px; }
-    .m5-btn { padding: 9px 16px; border: none; border-radius: 8px; font-weight: 600; font-size: 0.88rem; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
-    .m5-btn-primary   { background: #2563eb; color: #fff; }
-    .m5-btn-primary:hover { background: #1d4ed8; }
-    .m5-btn-success   { background: #16a34a; color: #fff; }
-    .m5-btn-success:hover { background: #15803d; }
-    .m5-btn-secondary { background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; }
-    .m5-btn-warning   { background: #f59e0b; color: #fff; }
-    .m5-table-wrap { overflow-x: auto; }
-    .m5-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
-    .m5-table th, .m5-table td { padding: 11px 12px; border-bottom: 1px solid #eef2f6; text-align: left; }
-    .m5-table th { background: #f8fafc; font-weight: 600; color: #475569; font-size: 0.84rem; }
-    .m5-badge { padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; display: inline-block; }
-    .bg-green { background: #dcfce7; color: #166534; }
-    .bg-amber { background: #fef3c7; color: #92400e; }
-    .bg-red   { background: #fee2e2; color: #991b1b; }
-    .bg-blue  { background: #dbeafe; color: #1e40af; }
-    .m5-stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin-bottom: 16px; }
-    .m5-stat-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px; }
-    .m5-stat-box .lbl { font-size: 0.84rem; color: #64748b; }
-    .m5-stat-box .num { font-size: 1.45rem; font-weight: 700; color: #2563eb; margin-top: 4px; }
-    @media print { .no-print, .m5-back, .m5-role-pill { display: none !important; } .m5-panel { border: none; box-shadow: none; padding: 0; } }
-</style>
+
 
 <a href="<?= htmlspecialchars($baseUrl) ?>modules/module5/index.php" class="m5-back">&larr; Quay lại Tuyển sinh &amp; Báo cáo</a>
 
@@ -276,10 +238,12 @@ $ucMeta = [
                 <div class="m5-field">
                     <label>Trường THPT</label>
                     <select name="maTruongTHPT" class="m5-select" onchange="this.form.submit()">
-                        <?php foreach ($dsTruongTHPT as $tr): ?>
-                            <option value="<?= htmlspecialchars($tr['maTruongTHPT']) ?>" <?= $tr['maTruongTHPT'] === $selectedTruong ? 'selected' : '' ?>>
-                                <?= htmlspecialchars($tr['tenTruong']) ?>
-                            </option>
+                        <?php foreach (groupSchoolsByWard($dsTruongTHPT) as $ward => $wardSchools): ?>
+                            <optgroup label="<?= htmlspecialchars($ward) ?>">
+                                <?php foreach ($wardSchools as $tr): ?>
+                                    <option value="<?= htmlspecialchars($tr['maTruongTHPT']) ?>" <?= $tr['maTruongTHPT'] === $selectedTruong ? 'selected' : '' ?>><?= htmlspecialchars($tr['tenTruong']) ?></option>
+                                <?php endforeach; ?>
+                            </optgroup>
                         <?php endforeach; ?>
                     </select>
                 </div>
@@ -384,10 +348,12 @@ $ucMeta = [
                 <div class="m5-field">
                     <label>Trường THPT</label>
                     <select name="maTruongTHPT" class="m5-select" onchange="this.form.submit()">
-                        <?php foreach ($dsTruongTHPT as $tr): ?>
-                            <option value="<?= htmlspecialchars($tr['maTruongTHPT']) ?>" <?= $tr['maTruongTHPT'] === $selectedTruong ? 'selected' : '' ?>>
-                                <?= htmlspecialchars($tr['tenTruong']) ?>
-                            </option>
+                        <?php foreach (groupSchoolsByWard($dsTruongTHPT) as $ward => $wardSchools): ?>
+                            <optgroup label="<?= htmlspecialchars($ward) ?>">
+                                <?php foreach ($wardSchools as $tr): ?>
+                                    <option value="<?= htmlspecialchars($tr['maTruongTHPT']) ?>" <?= $tr['maTruongTHPT'] === $selectedTruong ? 'selected' : '' ?>><?= htmlspecialchars($tr['tenTruong']) ?></option>
+                                <?php endforeach; ?>
+                            </optgroup>
                         <?php endforeach; ?>
                     </select>
                 </div>
@@ -697,10 +663,12 @@ $ucMeta = [
                         <label>Trường THPT (Bỏ qua = Tất cả)</label>
                         <select name="truongLoc" class="m5-select">
                             <option value="">-- Toàn bộ các trường THPT --</option>
-                            <?php foreach ($dsTruongTHPT as $tr): ?>
-                                <option value="<?= htmlspecialchars($tr['maTruongTHPT']) ?>" <?= $tr['maTruongTHPT'] === $truongLoc ? 'selected' : '' ?>>
-                                    <?= htmlspecialchars($tr['tenTruong']) ?>
-                                </option>
+                            <?php foreach (groupSchoolsByWard($dsTruongTHPT) as $ward => $wardSchools): ?>
+                                <optgroup label="<?= htmlspecialchars($ward) ?>">
+                                    <?php foreach ($wardSchools as $tr): ?>
+                                        <option value="<?= htmlspecialchars($tr['maTruongTHPT']) ?>" <?= $tr['maTruongTHPT'] === $truongLoc ? 'selected' : '' ?>><?= htmlspecialchars($tr['tenTruong']) ?></option>
+                                    <?php endforeach; ?>
+                                </optgroup>
                             <?php endforeach; ?>
                         </select>
                     </div>

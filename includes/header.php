@@ -15,8 +15,8 @@
     <div class="brand">
 <div class="brand-mark">🎓</div>
 <div>
-<strong>TUYỂN SINH 10</strong>
-<small>Cổng quản lý tuyển sinh</small>
+<strong>TUYỂN SINH 10 TP.HCM</strong>
+<small>Cổng quản lý tuyển sinh thành phố</small>
 </div>
 </div>
     <?php if (isset($_SESSION['maNguoiDung'])): ?>
