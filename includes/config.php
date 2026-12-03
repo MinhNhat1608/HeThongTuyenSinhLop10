@@ -77,11 +77,12 @@ $examLabel = static function (array $exam, bool $includeCode = false) use ($exam
 $admissionYear = null;
 $activeExamId = null;
 try {
-    $examQuery = getDatabaseConnection()->query("\n        SELECT maKyThi, tenKyThi, YEAR(ngayBatDau) AS namTuyenSinh\n        FROM KY_THI\n        ORDER BY CASE WHEN trangThai IN ('Đang xét tuyển', 'Đang diễn ra', 'Đang mở') THEN 0 ELSE 1 END,\n                 ngayBatDau DESC, maKyThi DESC\n        LIMIT 1\n    ");
+    $examQuery = getDatabaseConnection()->query("\n        SELECT maKyThi, tenKyThi, ngayBatDau, ngayKetThuc, YEAR(ngayBatDau) AS namTuyenSinh\n        FROM KY_THI\n        ORDER BY CASE\n                     WHEN DATE(ngayBatDau) >= CURRENT_DATE THEN 0\n                     WHEN trangThai IN ('Đang xét tuyển', 'Đang diễn ra', 'Đang mở')\n                          AND DATE(COALESCE(ngayKetThuc, ngayBatDau)) >= CURRENT_DATE THEN 1\n                     WHEN trangThai IN ('Đang xét tuyển', 'Đang diễn ra', 'Đang mở') THEN 2\n                     ELSE 3\n                 END,\n                 CASE WHEN DATE(ngayBatDau) >= CURRENT_DATE THEN ngayBatDau END ASC,\n                 ngayBatDau DESC, maKyThi DESC\n        LIMIT 1\n    ");
     $activeExam = $examQuery->fetch();
     if ($activeExam) {
         $activeExamId = $activeExam['maKyThi'];
         $admissionYear = (int)$activeExam['namTuyenSinh'];
+        $examName = $examLabel($activeExam);
     }
 } catch (Throwable $error) {
     // Giao diện vẫn tải được khi DB chưa sẵn sàng; backend nghiệp vụ sẽ báo lỗi kết nối cụ thể.
