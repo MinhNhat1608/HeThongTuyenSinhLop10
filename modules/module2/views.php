@@ -272,10 +272,10 @@ if (!$dbError && $_SERVER['REQUEST_METHOD'] === 'POST') {
 require __DIR__ . '/../../includes/header.php';
 
 $ucMeta = [
-    'dia-diem'  => ['title' => 'Quản lý danh sách địa điểm thi', 'sub' => 'Actor: Cán bộ Sở GD&ĐT — Nhập file Excel danh sách địa điểm thi, cập nhật, xóa và theo dõi phòng thi.'],
-    'hoi-dong'  => ['title' => 'Quản lý Hội đồng Ra đề thi', 'sub' => 'Actor: Cán bộ Sở GD&ĐT — Nhập file Excel, cập nhật, xóa Hội đồng Ra đề thi và phân công cán bộ ra đề.'],
-    'phan-cong' => ['title' => 'Phân công nhân sự coi thi', 'sub' => 'Actor: Cán bộ Sở GD&ĐT — Phân công Giám thị 1 và Giám thị 2 cho từng phòng thi theo ca thi.'],
-    'phan-bo'   => ['title' => 'Phân bổ thí sinh vào phòng thi', 'sub' => 'Actor: Cán bộ Sở GD&ĐT — Kiểm tra sức chứa phòng thi, phân bổ thí sinh và tự động đánh số báo danh.'],
+    'dia-diem'  => ['title' => 'Quản lý danh sách địa điểm thi'],
+    'hoi-dong'  => ['title' => 'Quản lý Hội đồng Ra đề thi'],
+    'phan-cong' => ['title' => 'Phân công nhân sự coi thi'],
+    'phan-bo'   => ['title' => 'Phân bổ thí sinh vào phòng thi'],
 ];
 ?>
 <style>
@@ -332,7 +332,6 @@ $ucMeta = [
 <div class="m2-head">
     <div>
         <h1><?= htmlspecialchars($ucMeta[$uc]['title']) ?></h1>
-        <p><?= htmlspecialchars($ucMeta[$uc]['sub']) ?></p>
     </div>
 </div>
 

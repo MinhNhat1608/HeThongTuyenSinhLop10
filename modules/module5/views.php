@@ -141,10 +141,10 @@ if (!$dbError) {
 require __DIR__ . '/../../includes/header.php';
 
 $ucMeta = [
-    'tiep-nhan' => ['title' => 'Tiếp nhận danh sách trúng tuyển', 'sub' => 'Actor: Cán bộ Trường THPT — Tiếp nhận danh sách kết quả tuyển sinh đã phê duyệt.'],
-    'nhap-hoc'  => ['title' => 'Xác nhận nhập học', 'sub' => 'Actor: Cán bộ Trường THPT — Kiểm tra hồ sơ bản cứng và ghi nhận xác nhận nhập học của thí sinh.'],
-    'phe-duyet' => ['title' => 'Phê duyệt kết quả tuyển sinh', 'sub' => 'Actor: Cán bộ Sở GD&ĐT — Tạo kết quả xét tuyển dự kiến và phê duyệt chính thức.'],
-    'bao-cao'   => ['title' => 'Xuất báo cáo thống kê', 'sub' => 'Actor: Cán bộ Sở GD&ĐT — Tổng hợp số liệu tuyển sinh theo tiêu chí và xuất báo cáo.'],
+    'tiep-nhan' => ['title' => 'Tiếp nhận danh sách trúng tuyển'],
+    'nhap-hoc'  => ['title' => 'Xác nhận nhập học'],
+    'phe-duyet' => ['title' => 'Phê duyệt kết quả tuyển sinh'],
+    'bao-cao'   => ['title' => 'Xuất báo cáo thống kê'],
 ];
 ?>
 
@@ -196,7 +196,6 @@ $ucMeta = [
 <div class="m5-head">
     <div>
         <h1><?= htmlspecialchars($ucMeta[$uc]['title']) ?></h1>
-        <p><?= htmlspecialchars($ucMeta[$uc]['sub']) ?></p>
     </div>
     <div class="m5-role-pill">
         <span>Vai trò đang đăng nhập: <?= htmlspecialchars($_SESSION['user']['role'] ?? $currentRole) ?></span>
