@@ -25,7 +25,7 @@ require __DIR__ . '/../includes/header.php';
 <p>
 <?= htmlspecialchars($feature['desc'] ?? '') ?>
 </p>
-<span class="feature-action">Mở chức năng →</span>
+<span class="feature-action"><?= htmlspecialchars($feature['action'] ?? 'Mở chức năng') ?> →</span>
 </a>
 <?php endforeach; ?>
 </div>
