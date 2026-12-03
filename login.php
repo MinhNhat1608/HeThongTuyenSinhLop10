@@ -16,8 +16,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif (!$databaseHint) {
         try {
             $pdo = getDatabaseConnection();
-            $stmt = $pdo->prepare("SELECT nd.maNguoiDung, nd.hoTen, nd.matKhauHash, nd.trangThaiTaiKhoan, nd.soLanDangNhapSai, vt.maVaiTro, vt.tenVaiTro, ndtt.maTruongTHPT FROM NGUOI_DUNG nd JOIN NGUOI_DUNG_VAI_TRO ndvt ON ndvt.maNguoiDung = nd.maNguoiDung JOIN VAI_TRO vt ON vt.maVaiTro = ndvt.maVaiTro LEFT JOIN NGUOI_DUNG_TRUONG_THPT ndtt ON ndtt.maNguoiDung = nd.maNguoiDung WHERE nd.tenDangNhap = ? LIMIT 1");
-            $stmt->execute([strtolower(trim($_POST['username'] ?? ''))]);
+            $stmt = $pdo->prepare("SELECT nd.maNguoiDung, nd.hoTen, nd.matKhauHash, nd.trangThaiTaiKhoan, nd.soLanDangNhapSai, vt.maVaiTro, vt.tenVaiTro, ndtt.maTruongTHPT FROM NGUOI_DUNG nd JOIN NGUOI_DUNG_VAI_TRO ndvt ON ndvt.maNguoiDung = nd.maNguoiDung JOIN VAI_TRO vt ON vt.maVaiTro = ndvt.maVaiTro LEFT JOIN NGUOI_DUNG_TRUONG_THPT ndtt ON ndtt.maNguoiDung = nd.maNguoiDung LEFT JOIN THI_SINH ts ON ts.maNguoiDung = nd.maNguoiDung WHERE (nd.tenDangNhap = ? OR ts.cccdMaDinhDanh = ?) LIMIT 1");
+            $loginInput = strtolower(trim($_POST['username'] ?? ''));
+            $stmt->execute([$loginInput, $loginInput]);
             $user = $stmt->fetch();
             if (!$user || $user['trangThaiTaiKhoan'] !== 'Hoạt động' || !password_verify($_POST['password'] ?? '', $user['matKhauHash'])) {
                 if ($user && $user['trangThaiTaiKhoan'] === 'Hoạt động') {
@@ -31,6 +32,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $reset = $pdo->prepare('UPDATE NGUOI_DUNG SET soLanDangNhapSai = 0 WHERE maNguoiDung = ?');
                 $reset->execute([$user['maNguoiDung']]);
                 session_regenerate_id(true);
+                unset($_SESSION['m1_excel_preview'], $_SESSION['m1_created_accounts']);
                 $_SESSION['csrf'] = bin2hex(random_bytes(32));
                 $_SESSION['maNguoiDung'] = $user['maNguoiDung'];
                 $_SESSION['hoTen'] = $user['hoTen'];

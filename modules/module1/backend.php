@@ -21,6 +21,34 @@ function m1GenerateShortId(string $prefix): string
     return $prefix . $rand;
 }
 
+/**
+ * Tạo bộ sinh mã tuần tự dạng <prefix><số đệm 0>, bỏ qua mã ngẫu nhiên dài >= 5 chữ số.
+ */
+function m1CreateSequentialGenerator(PDO $db, string $table, string $column, string $prefix, int $padWidth, bool $caseInsensitive = false): Closure
+{
+    $existing = [];
+    foreach ($db->query("SELECT {$column} FROM {$table}")->fetchAll(PDO::FETCH_COLUMN) as $val) {
+        $key = $caseInsensitive ? strtolower((string)$val) : (string)$val;
+        $existing[$key] = true;
+    }
+    $nextNum = 1;
+    $pattern = '/^' . preg_quote($prefix, '/') . '(\d{2,4})$/' . ($caseInsensitive ? 'i' : '');
+    foreach (array_keys($existing) as $val) {
+        if (preg_match($pattern, $val, $m)) {
+            $nextNum = max($nextNum, ((int)$m[1]) + 1);
+        }
+    }
+
+    return static function () use (&$existing, &$nextNum, $prefix, $padWidth, $caseInsensitive): string {
+        do {
+            $candidate = $prefix . str_pad((string)($nextNum++), $padWidth, '0', STR_PAD_LEFT);
+            $key = $caseInsensitive ? strtolower($candidate) : $candidate;
+        } while (isset($existing[$key]));
+        $existing[$key] = true;
+        return $candidate;
+    };
+}
+
 function m1ColumnExists(PDO $db, string $table, string $column): bool
 {
     static $cache = [];
@@ -452,13 +480,14 @@ class M1_TaiKhoanThiSinh
         string $trangThai = 'Hoạt động'
     ): array {
         $maNguoiDung = $maTaiKhoan ?: m1GenerateShortId('ND');
+        $tenDangNhapClean = strtolower(trim($tenDangNhap));
         $hash = password_hash($matKhauPlain, PASSWORD_DEFAULT);
 
         $stmtUser = $this->db->prepare(
             "INSERT INTO NGUOI_DUNG (maNguoiDung, tenDangNhap, matKhauHash, hoTen, trangThaiTaiKhoan, soLanDangNhapSai)
              VALUES (?, ?, ?, ?, ?, 0)"
         );
-        $stmtUser->execute([$maNguoiDung, $tenDangNhap, $hash, $hoTen, $trangThai]);
+        $stmtUser->execute([$maNguoiDung, $tenDangNhapClean, $hash, $hoTen, $trangThai]);
 
         $stmtRole = $this->db->prepare(
             "INSERT INTO NGUOI_DUNG_VAI_TRO (maNguoiDung, maVaiTro) VALUES (?, 'VT_TS')"
@@ -467,7 +496,7 @@ class M1_TaiKhoanThiSinh
 
         return [
             'maTaiKhoan' => $maNguoiDung,
-            'tenDangNhap' => $tenDangNhap,
+            'tenDangNhap' => $tenDangNhapClean,
             'matKhauTam' => $matKhauPlain,
             'trangThai' => $trangThai,
         ];
@@ -619,7 +648,7 @@ class M1_ExcelHelper
 
         $sheet2Rows = [
             ['TenCot', 'BatBuoc', 'DinhDang_GiaTriHopLe', 'ViDu', 'GhiChu'],
-            ['CCCD_MaDinhDanh', 'Bắt buộc', 'Chuỗi 9–20 chữ số, không chứa khoảng trắng', '079211000101', 'Không trùng trong file và chưa tồn tại trên hệ thống; dùng làm tên đăng nhập'],
+            ['CCCD_MaDinhDanh', 'Bắt buộc', 'Chuỗi 9–20 chữ số, không chứa khoảng trắng', '079211000101', 'Không trùng trong file và chưa tồn tại trên hệ thống'],
             ['HoTen', 'Bắt buộc', 'Họ và tên đầy đủ, tối đa 100 ký tự', 'Nguyễn Văn A', ''],
             ['NgaySinh', 'Bắt buộc', 'YYYY-MM-DD hoặc DD/MM/YYYY (nhỏ hơn ngày hiện tại)', '2011-04-12', 'Có thể định dạng Text hoặc Date trong Excel'],
             ['GioiTinh', 'Bắt buộc', 'Nam | Nữ | Khác', 'Nam', 'Nhập đúng 1 trong 3 giá trị quy định'],
@@ -655,7 +684,7 @@ class M1_ExcelHelper
         $zip->addFromString('xl/styles.xml', self::buildStylesXml());
         $zip->addFromString(
             'xl/worksheets/sheet1.xml',
-            self::buildWorksheetXml($sheet1Rows, true, [28, 28, 28, 20, 28, 22, 22, 26, 30])
+            self::buildWorksheetXml($sheet1Rows, true, [28, 28, 28, 20, 28, 22, 22, 26, 30], [0, 2, 5])
         );
         $zip->addFromString(
             'xl/worksheets/sheet2.xml',
@@ -978,15 +1007,16 @@ class M1_ExcelHelper
             . '</fills>'
             . '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>'
             . '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
-            . '<cellXfs count="3">'
+            . '<cellXfs count="4">'
             . '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
             . '<xf numFmtId="0" fontId="1" fillId="1" borderId="0" xfId="0" applyFont="1" applyFill="1"/>'
             . '<xf numFmtId="0" fontId="2" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment wrapText="1" vertical="top"/></xf>'
+            . '<xf numFmtId="49" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>'
             . '</cellXfs>'
             . '</styleSheet>';
     }
 
-    private static function buildWorksheetXml(array $rows, bool $hasGuideRow = false, array $colWidths = []): string
+    private static function buildWorksheetXml(array $rows, bool $hasGuideRow = false, array $colWidths = [], array $textColIndexes = []): string
     {
         $xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
             . '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">';
@@ -994,7 +1024,8 @@ class M1_ExcelHelper
             $xml .= '<cols>';
             foreach (array_values($colWidths) as $idx => $w) {
                 $colNum = $idx + 1;
-                $xml .= '<col min="' . $colNum . '" max="' . $colNum . '" width="' . (int)$w . '" customWidth="1"/>';
+                $colStyle = in_array($idx, $textColIndexes, true) ? ' style="3"' : '';
+                $xml .= '<col min="' . $colNum . '" max="' . $colNum . '" width="' . (int)$w . '" customWidth="1"' . $colStyle . '/>';
             }
             $xml .= '</cols>';
         }
@@ -1639,15 +1670,20 @@ class CTRL_LapHoSoDuThi
         try {
             $this->db->beginTransaction();
 
+            $nextUsername = m1CreateSequentialGenerator($this->db, 'NGUOI_DUNG', 'tenDangNhap', 'ts', 3, true);
+            $nextMaHoSo = m1CreateSequentialGenerator($this->db, 'HO_SO_DU_THI', 'maHoSo', 'HS', 2, false);
+
             $stmtUuTien = $this->db->prepare("INSERT INTO THI_SINH_UU_TIEN (maThiSinh, maDoiTuong) VALUES (?, ?)");
 
             foreach ($validation['rows'] as $row) {
-                $tempPass = 'Ts@' . random_int(1000, 9999) . substr(str_shuffle('ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz'), 0, 3);
+                $defaultPass = 'Demo@2027';
+                $tenDangNhap = $nextUsername();
+
                 $account = $this->taiKhoanEntity->taoTaiKhoan(
                     m1GenerateShortId('ND'),
                     '',
-                    $row['cccdMaDinhDanh'],
-                    $tempPass,
+                    $tenDangNhap,
+                    $defaultPass,
                     $row['hoTen']
                 );
 
@@ -1671,7 +1707,7 @@ class CTRL_LapHoSoDuThi
                 $stmtUuTien->execute([$maThiSinh, $row['maDoiTuong']]);
 
                 $hsInfo = $this->hoSoEntity->taoHoSo(
-                    m1GenerateShortId('HS'),
+                    $nextMaHoSo(),
                     $maThiSinh,
                     $today,
                     'Đã duyệt',
@@ -1845,7 +1881,8 @@ class CTRL_DangKyNguyenVong
         if ($existing) {
             return $existing;
         }
-        $maHoSo = m1GenerateShortId('HS');
+        $nextMaHoSo = m1CreateSequentialGenerator($this->db, 'HO_SO_DU_THI', 'maHoSo', 'HS', 2, false);
+        $maHoSo = $nextMaHoSo();
         $this->hoSoEntity->luuHoSo($maHoSo, $thiSinh['maThiSinh'], date('Y-m-d'), 'Đã duyệt', $maKyThi);
         return $this->hoSoEntity->layTheoThiSinhVaKyThi($thiSinh['maThiSinh'], $maKyThi);
     }

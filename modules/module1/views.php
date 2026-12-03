@@ -104,7 +104,10 @@ $flashWarning = null;
 $pbValidation = null;
 $pbSubmittedInput = [];
 $hsPreview = $_SESSION['m1_excel_preview'] ?? null;
-$hsCreatedResult = null;
+$hsCreatedAccounts = $_SESSION['m1_created_accounts'] ?? [];
+$hsCreatedResult = !empty($hsCreatedAccounts)
+    ? ['soLuong' => count($hsCreatedAccounts), 'created' => $hsCreatedAccounts]
+    : null;
 $nvPreviewDraft = null;
 $nvValidationError = null;
 $nvUnconfirmedNotice = null;
@@ -121,7 +124,9 @@ if (!$dbError && $currentRole === 'VT_THCS' && m1TableExists($pdo, 'NGUOI_DUNG_T
 
 $selectedKeHoach = $_REQUEST['maKeHoach'] ?? '';
 $selectedKyThi = $_REQUEST['maKyThi'] ?? ($activeExamId ?? '');
-$selectedTHCS = $assignedTHCS !== '' ? $assignedTHCS : ($_REQUEST['maTruongTHCS'] ?? '');
+$selectedTHCS = array_key_exists('maTruongTHCS', $_REQUEST)
+    ? trim((string)$_REQUEST['maTruongTHCS'])
+    : $assignedTHCS;
 
 if (!$dbError && $_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = $_POST['action'] ?? '';
@@ -179,15 +184,16 @@ if (!$dbError && $_SERVER['REQUEST_METHOD'] === 'POST') {
         // --------------------------------------------------------------------
         elseif ($uc === 'lap-ho-so') {
             $selectedKyThi = $_POST['maKyThi'] ?? $selectedKyThi;
-            if ($assignedTHCS === '') {
-                $selectedTHCS = $_POST['maTruongTHCS'] ?? $selectedTHCS;
-            }
+            $selectedTHCS = trim((string)($_POST['maTruongTHCS'] ?? $selectedTHCS));
 
             if ($action === 'huy_lap_ho_so') {
                 unset($_SESSION['m1_excel_preview']);
                 $hsPreview = null;
                 $flashWarning = 'Đã hủy bỏ thao tác lập hồ sơ từ tệp Excel.';
             } elseif ($action === 'tai_len_excel') {
+                if ($selectedTHCS === '') {
+                    throw new RuntimeException('Vui lòng chọn Trường THCS trước khi tải lên danh sách hồ sơ.');
+                }
                 $cong = $ctrlLapHoSo->layThongTinCongHoSo($selectedKyThi);
                 if (!$cong['congMo']) {
                     throw new RuntimeException('Cổng tiếp nhận hồ sơ dự thi trực tuyến của Sở GD&ĐT hiện đang đóng.');
@@ -216,6 +222,9 @@ if (!$dbError && $_SERVER['REQUEST_METHOD'] === 'POST') {
                 unset($_SESSION['m1_excel_preview']);
                 $hsPreview = null;
                 $flashSuccess = "Lập hồ sơ dự thi thành công! Tổng số lượng hồ sơ đã tiếp nhận và cấp tài khoản: {$hsCreatedResult['soLuong']} thí sinh.";
+            } elseif ($action === 'dong_bang_tai_khoan') {
+                unset($_SESSION['m1_created_accounts']);
+                $hsCreatedResult = null;
             }
         }
 
@@ -693,27 +702,14 @@ $ucMeta = [
                     </div>
                     <div class="m1-field">
                         <label>Trường THCS</label>
-                        <?php if ($assignedTHCS !== ''): ?>
-                            <?php
-                            $tenThcs = $assignedTHCS;
-                            foreach ($dsTHCS as $th) {
-                                if ($th['maTruongTHCS'] === $assignedTHCS) {
-                                    $tenThcs = $th['tenTruong'];
-                                    break;
-                                }
-                            }
-                            ?>
-                            <input type="text" class="m1-input" value="<?= htmlspecialchars($tenThcs) ?>" readonly>
-                        <?php else: ?>
-                            <select name="maTruongTHCS" class="m1-select" onchange="this.form.submit()">
-                                <option value="" <?= $selectedTHCS === '' ? 'selected' : '' ?>>Tất cả trường THCS</option>
-                                <?php foreach ($dsTHCS as $th): ?>
-                                    <option value="<?= htmlspecialchars($th['maTruongTHCS']) ?>" <?= $th['maTruongTHCS'] === $selectedTHCS ? 'selected' : '' ?>>
-                                        <?= htmlspecialchars($th['tenTruong']) ?>
-                                    </option>
-                                <?php endforeach; ?>
-                            </select>
-                        <?php endif; ?>
+                        <select name="maTruongTHCS" class="m1-select" onchange="this.form.submit()">
+                            <option value="" <?= $selectedTHCS === '' ? 'selected' : '' ?>>Tất cả trường THCS</option>
+                            <?php foreach ($dsTHCS as $th): ?>
+                                <option value="<?= htmlspecialchars($th['maTruongTHCS']) ?>" <?= $th['maTruongTHCS'] === $selectedTHCS ? 'selected' : '' ?>>
+                                    <?= htmlspecialchars($th['tenTruong']) ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
                     </div>
                     <div>
                         <a href="?uc=lap-ho-so&download=mau-excel" class="m1-btn m1-btn-secondary">
@@ -849,17 +845,26 @@ $ucMeta = [
             <div class="m1-panel" style="border-color:#86efac;">
                 <div class="m1-panel-head">
                     <h3>Tài khoản thí sinh vừa được khởi tạo (<?= (int)$hsCreatedResult['soLuong'] ?> tài khoản)</h3>
-                    <a href="?uc=lap-ho-so&download=tai-khoan-csv" class="m1-btn m1-btn-primary">
-                        &#11015; Tải danh sách tài khoản (.CSV)
-                    </a>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                        <a href="?uc=lap-ho-so&download=tai-khoan-csv" class="m1-btn m1-btn-primary">
+                            &#11015; Tải danh sách tài khoản (.CSV)
+                        </a>
+                        <form method="POST" style="display:inline;">
+                            <input type="hidden" name="csrf" value="<?= htmlspecialchars($_SESSION['csrf']) ?>">
+                            <input type="hidden" name="uc" value="lap-ho-so">
+                            <input type="hidden" name="maKyThi" value="<?= htmlspecialchars($selectedKyThi) ?>">
+                            <input type="hidden" name="maTruongTHCS" value="<?= htmlspecialchars($selectedTHCS) ?>">
+                            <button type="submit" name="action" value="dong_bang_tai_khoan" class="m1-btn m1-btn-secondary">
+                                Ẩn bảng này
+                            </button>
+                        </form>
+                    </div>
                 </div>
-                <div class="m1-alert m1-alert-info">
-                    Mật khẩu tạm chỉ hiển thị một lần sau khi khởi tạo hồ sơ. Vui lòng tải file CSV hoặc bàn giao cho thí sinh để đăng nhập và đăng ký nguyện vọng.
-                </div>
+               
                 <div class="m1-table-wrap">
                     <table class="m1-table">
                         <thead>
-                            <tr><th>Mã hồ sơ</th><th>Mã thí sinh</th><th>CCCD/Mã định danh</th><th>Họ tên</th><th>Tên đăng nhập</th><th>Mật khẩu tạm</th></tr>
+                            <tr><th>Mã hồ sơ</th><th>Mã thí sinh</th><th>CCCD/Mã định danh</th><th>Họ tên</th><th>Tên đăng nhập</th><th>Mật khẩu mặc định</th><th>Thao tác</th></tr>
                         </thead>
                         <tbody>
                             <?php foreach ($hsCreatedResult['created'] as $acc): ?>
@@ -870,11 +875,31 @@ $ucMeta = [
                                     <td><?= htmlspecialchars($acc['hoTen']) ?></td>
                                     <td><code><?= htmlspecialchars($acc['tenDangNhap']) ?></code></td>
                                     <td><code><?= htmlspecialchars($acc['matKhauTam']) ?></code></td>
+                                    <td>
+                                        <button type="button" class="m1-btn m1-btn-secondary" style="padding:5px 10px; font-size:12px;"
+                                                onclick="copyAccountCreds(this, <?= htmlspecialchars(json_encode($acc['tenDangNhap']), ENT_QUOTES) ?>, <?= htmlspecialchars(json_encode($acc['matKhauTam']), ENT_QUOTES) ?>)">
+                                            Sao chép
+                                        </button>
+                                    </td>
                                 </tr>
                             <?php endforeach; ?>
                         </tbody>
                     </table>
                 </div>
+                <script>
+                    function copyAccountCreds(btn, user, pass) {
+                        const text = 'Ten dang nhap: ' + user + '\nMat khau: ' + pass;
+                        if (navigator.clipboard && navigator.clipboard.writeText) {
+                            navigator.clipboard.writeText(pass).then(function () {
+                                const old = btn.textContent;
+                                btn.textContent = 'Đã chép MK';
+                                setTimeout(function () { btn.textContent = old; }, 1500);
+                            });
+                        } else {
+                            window.prompt('Thông tin đăng nhập:', text);
+                        }
+                    }
+                </script>
             </div>
         <?php endif; ?>
 
