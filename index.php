@@ -235,6 +235,5 @@ require __DIR__ . '/includes/header.php';
     </div>
 </div>
 <?php if (!$dashboardError && $dashboardExam): ?>
-    <div class="panel notice-panel"><div class="notice-icon">ℹ</div><div><b>Số liệu theo kỳ thi đang chọn</b><p>Các số tổng hợp được truy vấn trực tiếp từ hồ sơ, bài thi, điểm, kết quả xét tuyển và xác nhận nhập học trong CSDL.</p></div></div>
 <?php endif; ?>
 <?php require __DIR__ . '/includes/footer.php'; ?>

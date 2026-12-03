@@ -1109,7 +1109,7 @@ foreach ($papers as $p) {
 <div class="m4-panel m4-no-print">
     <div class="m4-panel-head">
         <div>
-            <h2>Nhật ký hệ thống (Module 4)</h2>
+            <h2>Nhật ký hệ thống</h2>
             <p>Lịch sử thao tác gần nhất được ghi vào bảng <code>NHAT_KY_HE_THONG</code>.</p>
         </div>
     </div>
