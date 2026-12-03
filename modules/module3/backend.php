@@ -182,14 +182,21 @@ function m3IsAssigned(PDO $db, string $maCBCT): bool
 
 // ---------------- Phân công chấm thi ----------------
 
-/** Mỗi túi chưa phân công nhận 2 CBCT khả dụng đúng môn. */
-function m3Draft(PDO $db, string $mon): array
+/** Mỗi túi của kỳ thi đã chọn, chưa phân công, nhận 2 CBCT đúng môn và chưa được phân công trong kỳ thi đó. */
+function m3Draft(PDO $db, string $kyThi, string $mon): array
 {
+    if ($kyThi === '' || !m3Query($db, "SELECT 1 FROM KY_THI WHERE maKyThi = ?", [$kyThi])) {
+        throw new RuntimeException('Vui lòng chọn kỳ thi.');
+    }
+    if ($mon === '') throw new RuntimeException('Vui lòng chọn môn thi.');
     $tui = m3Query($db, "SELECT t.maTuiBaiThi FROM TUI_BAI_THI t
         LEFT JOIN PHAN_CONG_CHAM_THI pc ON pc.maTuiBaiThi = t.maTuiBaiThi
-        WHERE t.maMon = ? AND pc.maTuiBaiThi IS NULL ORDER BY t.maTuiBaiThi", [$mon]);
-    if (!$tui) throw new RuntimeException('Môn này không còn túi bài thi nào cần phân công.');
-    $cb = m3Query($db, "SELECT maCBCT, hoTen FROM CAN_BO_CHAM_THI WHERE maMon = ? AND trangThai = 'Khả dụng' ORDER BY maCBCT", [$mon]);
+        WHERE t.maMon = ? AND pc.maTuiBaiThi IS NULL AND EXISTS (SELECT 1 FROM BAI_THI bt2
+                JOIN PHAN_BO_THI_SINH pb2 ON pb2.maPhanBo = bt2.maPhanBo
+                JOIN HO_SO_DU_THI hs2 ON hs2.maHoSo = pb2.maHoSo
+                WHERE bt2.maTuiBaiThi = t.maTuiBaiThi AND hs2.maKyThi = ?) ORDER BY t.maTuiBaiThi", [$mon, $kyThi]);
+    if (!$tui) throw new RuntimeException('Kỳ thi và môn này không còn túi bài thi nào cần phân công.');
+    $cb = m3CanBoKhaDung($db, $kyThi, $mon);
     $need = count($tui) * 2;
     if (count($cb) < $need) {
         throw new RuntimeException("Không đủ cán bộ chấm thi: cần $need người khả dụng, hiện có " . count($cb) . '.');
@@ -199,6 +206,21 @@ function m3Draft(PDO $db, string $mon): array
         $draft[] = ['maTuiBaiThi' => $t['maTuiBaiThi'], 'cb1' => $cb[$i * 2], 'cb2' => $cb[$i * 2 + 1]];
     }
     return $draft;
+}
+
+/** CBCT đúng môn (hoặc mọi môn nếu $mon rỗng) chưa chấm túi nào thuộc kỳ thi này. */
+function m3CanBoKhaDung(PDO $db, string $kyThi, string $mon): array
+{
+    return m3Query($db, "SELECT cb.*, m.tenMon FROM CAN_BO_CHAM_THI cb
+        JOIN MON_THI m ON m.maMon = cb.maMon
+        WHERE (? = '' OR cb.maMon = ?) AND NOT EXISTS (
+            SELECT 1 FROM PHAN_CONG_CHAM_THI pc
+            JOIN TUI_BAI_THI t ON t.maTuiBaiThi = pc.maTuiBaiThi
+            WHERE (pc.maCBCT1 = cb.maCBCT OR pc.maCBCT2 = cb.maCBCT) AND EXISTS (SELECT 1 FROM BAI_THI bt2
+                JOIN PHAN_BO_THI_SINH pb2 ON pb2.maPhanBo = bt2.maPhanBo
+                JOIN HO_SO_DU_THI hs2 ON hs2.maHoSo = pb2.maHoSo
+                WHERE bt2.maTuiBaiThi = t.maTuiBaiThi AND hs2.maKyThi = ?))
+        ORDER BY cb.maMon, cb.maCBCT", [$mon, $mon, $kyThi]);
 }
 
 function m3SaveAssign(PDO $db, array $draft, string $actor): void
@@ -235,6 +257,8 @@ $filterMon = m3Str($_GET, 'mon');
 $detailId = m3Str($_GET, 'detail');
 $editId = m3Str($_GET, 'edit');
 $monPc = m3Str($_REQUEST, 'mon_pc');
+$kyPc = m3Str($_REQUEST, 'ky_pc');
+$kyList = [];
 $db = null;
 
 try {
@@ -327,10 +351,10 @@ try {
 
     if ($view === 'phancong' && $action !== '') {
         if ($action === 'auto_assign') {
-            $draft = m3Draft($db, $monPc);
+            $draft = m3Draft($db, $kyPc, $monPc);
         } elseif ($action === 'confirm_assign') {
             // Tính lại trên server thay vì tin dữ liệu gửi từ trình duyệt.
-            $fresh = m3Draft($db, $monPc);
+            $fresh = m3Draft($db, $kyPc, $monPc);
             if (!hash_equals(sha1(json_encode($fresh)), m3Str($_POST, 'draft_hash'))) {
                 throw new RuntimeException('Dữ liệu đã thay đổi. Vui lòng bấm phân công lại.');
             }
@@ -364,29 +388,35 @@ if ($db) {
                 JOIN MON_THI m ON m.maMon = cb.maMon
                 WHERE (? = '' OR cb.maMon = ?) ORDER BY cb.maMon, cb.maCBCT", [$filterMon, $filterMon]);
         } else {
+            $kyList = m3Query($db, "SELECT maKyThi, tenKyThi FROM KY_THI ORDER BY ngayBatDau DESC, maKyThi");
             $tuiList = m3Query($db, "SELECT m.tenMon, t.maTuiBaiThi, pt.tenPhong, COUNT(bt.maBaiThi) AS soBai
                 FROM TUI_BAI_THI t
                 JOIN MON_THI m ON m.maMon = t.maMon
                 LEFT JOIN PHONG_THI pt ON pt.maPhong = t.maPhong
                 LEFT JOIN BAI_THI bt ON bt.maTuiBaiThi = t.maTuiBaiThi
-                WHERE (? = '' OR t.maMon = ?)
-                GROUP BY m.tenMon, t.maTuiBaiThi, pt.tenPhong ORDER BY m.tenMon, t.maTuiBaiThi", [$monPc, $monPc]);
-            $cbList = m3Query($db, "SELECT cb.*, m.tenMon FROM CAN_BO_CHAM_THI cb
-                JOIN MON_THI m ON m.maMon = cb.maMon
-                WHERE cb.trangThai = 'Khả dụng' AND (? = '' OR cb.maMon = ?) ORDER BY cb.maMon, cb.maCBCT", [$monPc, $monPc]);
+                WHERE (? = '' OR t.maMon = ?) AND (? = '' OR EXISTS (SELECT 1 FROM BAI_THI bt2
+                JOIN PHAN_BO_THI_SINH pb2 ON pb2.maPhanBo = bt2.maPhanBo
+                JOIN HO_SO_DU_THI hs2 ON hs2.maHoSo = pb2.maHoSo
+                WHERE bt2.maTuiBaiThi = t.maTuiBaiThi AND hs2.maKyThi = ?))
+                GROUP BY m.tenMon, t.maTuiBaiThi, pt.tenPhong ORDER BY m.tenMon, t.maTuiBaiThi", [$monPc, $monPc, $kyPc, $kyPc]);
+            $cbList = m3CanBoKhaDung($db, $kyPc, $monPc);
             $assigned = m3Query($db, "SELECT pc.*, m.tenMon, c1.hoTen AS ten1, c2.hoTen AS ten2
                 FROM PHAN_CONG_CHAM_THI pc
                 JOIN TUI_BAI_THI t ON t.maTuiBaiThi = pc.maTuiBaiThi
                 JOIN MON_THI m ON m.maMon = t.maMon
                 JOIN CAN_BO_CHAM_THI c1 ON c1.maCBCT = pc.maCBCT1
                 JOIN CAN_BO_CHAM_THI c2 ON c2.maCBCT = pc.maCBCT2
-                ORDER BY pc.maPhanCong DESC");
+                WHERE (? = '' OR EXISTS (SELECT 1 FROM BAI_THI bt2
+                JOIN PHAN_BO_THI_SINH pb2 ON pb2.maPhanBo = bt2.maPhanBo
+                JOIN HO_SO_DU_THI hs2 ON hs2.maHoSo = pb2.maHoSo
+                WHERE bt2.maTuiBaiThi = t.maTuiBaiThi AND hs2.maKyThi = ?))
+                ORDER BY pc.maPhanCong DESC", [$kyPc, $kyPc]);
         }
     } catch (PDOException $e) {
         error_log($e->getMessage());
         $hint = databaseConnectionHint($e);
         if (stripos($e->getMessage(), 'CHAM_THI') !== false) {
-            $hint = 'Chưa có bảng của Module 3. Chạy database/module3_cham_thi.sql trong phpMyAdmin.';
+            $hint = 'Chưa có bảng của Module 3. Chạy database/module3_schema_seed.sql trong phpMyAdmin.';
         }
         $errors[] = $hint;
     }

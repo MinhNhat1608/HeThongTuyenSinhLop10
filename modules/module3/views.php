@@ -146,6 +146,7 @@ if ($view === 'phach') {
     echo '</tbody></table></div></div>';
 } else {
     echo '<div class="m3-box"><form method="post" class="m3-row">' . $hidden(['tab' => 'phancong', 'action' => 'auto_assign']);
+    echo $select('ky_pc', $kyList, 'maKyThi', 'tenKyThi', $kyPc, '-- Chọn kỳ thi --', 'required');
     echo $select('mon_pc', $monList, 'maMon', 'tenMon', $monPc, '-- Chọn môn thi --', 'required');
     echo '<button class="m3-btn" style="margin-top:0">Tự động phân công CBCT</button></form></div>';
 
@@ -156,7 +157,7 @@ if ($view === 'phach') {
             $d['cb1']['maCBCT'] . ' - ' . $d['cb1']['hoTen'],
             $d['cb2']['maCBCT'] . ' - ' . $d['cb2']['hoTen'],
         ], $draft));
-        echo '<form method="post" style="display:inline">' . $hidden(['tab' => 'phancong', 'action' => 'confirm_assign', 'mon_pc' => $monPc, 'draft_hash' => sha1(json_encode($draft))]);
+        echo '<form method="post" style="display:inline">' . $hidden(['tab' => 'phancong', 'action' => 'confirm_assign', 'ky_pc' => $kyPc, 'mon_pc' => $monPc, 'draft_hash' => sha1(json_encode($draft))]);
         echo '<button class="m3-btn">Xác nhận phân công</button></form> <a class="m3-btn gray" href="?tab=phancong">Hủy</a></div>';
     }
 
