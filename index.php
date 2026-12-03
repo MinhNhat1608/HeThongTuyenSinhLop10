@@ -126,6 +126,9 @@ try {
 if ($dashboardExam) {
     $examName = $examLabel($dashboardExam);
 }
+$dashboardName = trim((string)($_SESSION['hoTen'] ?? ''));
+$currentHour = (int)date('G');
+$dashboardGreeting = $currentHour < 11 ? 'Chào buổi sáng' : ($currentHour < 18 ? 'Chào buổi chiều' : 'Chào buổi tối');
 $expectedScores = $dashboardMetrics['approvedProfiles'] * $dashboardMetrics['scheduledSubjects'];
 $percent = static function (int $done, int $total): int {
     return $total > 0 ? max(0, min(100, (int)round($done * 100 / $total))) : 0;
@@ -139,65 +142,67 @@ $progressStages = [
 ];
 require __DIR__ . '/includes/header.php';
 ?>
-<div class="page-heading">
-    <div>
-        <h1>Tổng quan hệ thống</h1>
-        <p>Theo dõi tiến độ nghiệp vụ theo dữ liệu tuyển sinh trong MySQL.</p>
+<section class="dashboard-welcome">
+    <div class="dashboard-welcome-copy">
+        <span class="dashboard-kicker"><span aria-hidden="true">✦</span> CỔNG TUYỂN SINH LỚP 10 TP.HCM</span>
+        <h1><?= htmlspecialchars($dashboardGreeting) ?><?= $dashboardName !== '' ? ', ' . htmlspecialchars($dashboardName) : '' ?>!</h1>
+        <p>Các bước tuyển sinh được gom lại tại đây để bạn tiện theo dõi.</p>
+        <span class="dashboard-welcome-note"><span aria-hidden="true">✓</span> Số liệu theo hồ sơ và nghiệp vụ đã cập nhật</span>
     </div>
-    <?php if ($dashboardExam): ?>
-        <form method="get" class="dashboard-exam-filter">
-            <label for="dashboardExam">Kỳ thi</label>
-            <select id="dashboardExam" name="maKyThi" onchange="this.form.submit()">
-                <?php foreach ($examList as $examRow): ?>
-                    <option value="<?= htmlspecialchars($examRow['maKyThi']) ?>" <?= $examRow['maKyThi'] === $dashboardExam['maKyThi'] ? 'selected' : '' ?>>
-                        <?= htmlspecialchars($examLabel($examRow, true)) ?>
-                    </option>
-                <?php endforeach; ?>
-            </select>
-        </form>
-    <?php endif; ?>
-</div>
-<style>
-.dashboard-exam-filter{display:flex;align-items:center;gap:9px;background:#fff;border:1px solid #dbe4ee;border-radius:10px;padding:8px 12px;color:#475569;font-size:.88rem}
-.dashboard-exam-filter label{font-weight:600;white-space:nowrap}
-.dashboard-exam-filter select{border:0;background:transparent;color:#123b62;font-weight:600;min-width:245px;padding:4px;outline:none}
-.dashboard-stage .progress-track{overflow:hidden}
-.dashboard-stage .progress-bar{transition:width .25s ease}
-.dashboard-alert{padding:13px 16px;margin-bottom:16px;border:1px solid #fed7aa;border-radius:10px;background:#fff7ed;color:#9a3412}
-@media(max-width:700px){.dashboard-exam-filter{width:100%;justify-content:space-between}.dashboard-exam-filter select{min-width:0;max-width:70%}}
-</style>
+    <div class="dashboard-welcome-art" aria-hidden="true"><span class="welcome-spark spark-one">✦</span><span class="welcome-spark spark-two">✧</span><span class="welcome-cap">🎓</span><span class="welcome-orbit orbit-one"></span><span class="welcome-orbit orbit-two"></span></div>
+    <div class="dashboard-exam-card">
+        <span class="dashboard-exam-label"><span aria-hidden="true">🗓️</span> KỲ THI ĐANG XEM</span>
+        <?php if ($dashboardExam): ?>
+            <form method="get" class="dashboard-exam-filter">
+                <label class="visually-hidden" for="dashboardExam">Chọn kỳ tuyển sinh</label>
+                <select id="dashboardExam" name="maKyThi" onchange="this.form.submit()">
+                    <?php foreach ($examList as $examRow): ?>
+                        <option value="<?= htmlspecialchars($examRow['maKyThi']) ?>" <?= $examRow['maKyThi'] === $dashboardExam['maKyThi'] ? 'selected' : '' ?>>
+                            <?= htmlspecialchars($examLabel($examRow, true)) ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            </form>
+            <small>Chọn kỳ thi để xem số liệu tương ứng</small>
+        <?php else: ?>
+            <strong>Chưa có kỳ thi</strong>
+            <small>Tạo kỳ thi để bắt đầu theo dõi</small>
+        <?php endif; ?>
+    </div>
+</section>
 <?php if ($dashboardError): ?>
     <div class="dashboard-alert"><?= htmlspecialchars($dashboardError) ?></div>
 <?php elseif (!$dashboardExam): ?>
     <div class="dashboard-alert">Chưa có kỳ thi trong cơ sở dữ liệu. Hãy tạo kỳ thi ở Module 2 để bắt đầu theo dõi.</div>
 <?php endif; ?>
-<div class="stats-grid">
-    <div class="stat-card">
+<div class="dashboard-section-heading"><div><span class="dashboard-section-kicker">BỨC TRANH CHUNG</span><h2>Tiến độ tuyển sinh</h2><p>Nhìn nhanh tình hình của kỳ thi đang chọn.</p></div><span class="dashboard-section-star" aria-hidden="true">✦</span></div>
+<div class="stats-grid dashboard-stats-grid">
+    <div class="stat-card dashboard-stat-card dashboard-stat-violet">
         <div class="stat-top"><span>Hồ sơ dự thi</span><span class="stat-icon blue">👥</span></div>
         <strong class="stat-value"><?= number_format($dashboardMetrics['profiles']) ?></strong>
         <small><?= number_format($dashboardMetrics['approvedProfiles']) ?> hồ sơ đã duyệt</small>
     </div>
-    <div class="stat-card">
+    <div class="stat-card dashboard-stat-card dashboard-stat-peach">
         <div class="stat-top"><span>Điểm thi đã chốt</span><span class="stat-icon orange">✍</span></div>
         <strong class="stat-value"><?= number_format($dashboardMetrics['finalizedScores']) ?> / <?= number_format($expectedScores) ?></strong>
         <small><?= number_format($dashboardMetrics['examPapers']) ?> bài thi đã tạo · <?= number_format($dashboardMetrics['scheduledSubjects']) ?> môn trong lịch</small>
     </div>
-    <div class="stat-card">
+    <div class="stat-card dashboard-stat-card dashboard-stat-lilac">
         <div class="stat-top"><span>Trúng tuyển chính thức</span><span class="stat-icon purple">🎯</span></div>
         <strong class="stat-value"><?= number_format($dashboardMetrics['admitted']) ?></strong>
         <small><?= number_format($dashboardMetrics['approvedResults']) ?> / <?= number_format($dashboardMetrics['results']) ?> kết quả đã duyệt</small>
     </div>
-    <div class="stat-card">
+    <div class="stat-card dashboard-stat-card dashboard-stat-mint">
         <div class="stat-top"><span>Đã xác nhận nhập học</span><span class="stat-icon green">🎓</span></div>
         <strong class="stat-value"><?= number_format($dashboardMetrics['enrollmentConfirmations']) ?></strong>
         <small><?= number_format($dashboardMetrics['receivedLists']) ?> danh sách trúng tuyển đã phát hành</small>
     </div>
 </div>
 <div class="content-grid">
-    <div class="panel">
+    <div class="panel dashboard-panel dashboard-progress-panel">
         <div class="panel-header">
-            <div><h2>Tiến độ nghiệp vụ</h2><p><?= $dashboardExam ? htmlspecialchars($examLabel($dashboardExam)) : 'Chưa chọn kỳ thi' ?></p></div>
-            <span class="pill pill-gray">Dữ liệu MySQL</span>
+            <div><h2>Các chặng trong kỳ tuyển sinh</h2><p>Theo dõi từng bước từ hồ sơ đến nhập học.</p></div>
+            <span class="pill pill-blue">5 chặng</span>
         </div>
         <div class="progress-list">
             <?php foreach ($progressStages as $stage):
@@ -213,8 +218,8 @@ require __DIR__ . '/includes/header.php';
             <?php endforeach; ?>
         </div>
     </div>
-    <div class="panel">
-        <div class="panel-header"><div><h2>Truy cập nhanh</h2><p>Chức năng theo vai trò được cấp</p></div></div>
+    <div class="panel dashboard-panel dashboard-quick-panel">
+        <div class="panel-header"><div><h2>Bắt đầu công việc</h2><p>Đi thẳng đến khu vực bạn thường dùng.</p></div><span class="quick-panel-spark" aria-hidden="true">✦</span></div>
         <div class="quick-links">
             <?php if (in_array($_SESSION['vaiTro'] ?? '', ['VT_SO', 'VT_THCS', 'VT_TS'], true)): ?>
                 <a href="modules/module1/index.php"><span>📋</span><div><b>Hồ sơ & Nguyện vọng</b><small>Hồ sơ thí sinh, đăng ký nguyện vọng</small></div><span class="arrow">→</span></a>

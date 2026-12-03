@@ -58,8 +58,43 @@ $scriptName = str_replace('\\', '/', $_SERVER['SCRIPT_NAME'] ?? '');
 $insideModules = strpos($scriptName, '/modules/') !== false;
 $insideModuleFolder = (bool)preg_match('~/modules/module[1-5]/~', $scriptName);
 $baseUrl = $insideModuleFolder ? '../../' : ($insideModules ? '../' : '');
-$siteName = 'Tuyển Sinh 10';
-$examName = 'Kỳ thi tuyển sinh vào lớp 10';
+function groupSchoolsByWard(array $schools): array
+{
+    $groups = [];
+    foreach ($schools as $school) {
+        $wardName = trim((string)($school['tenPhuongXa'] ?? ''));
+        $wardType = trim((string)($school['loaiDonVi'] ?? ''));
+        $ward = $wardName !== '' ? trim($wardType . ' ' . $wardName) : 'Chưa cập nhật địa bàn';
+        $groups[$ward][] = $school;
+    }
+    ksort($groups, SORT_NATURAL | SORT_FLAG_CASE);
+    return $groups;
+}
+
+function getSchoolsWithLocality(PDO $pdo): array
+{
+    try {
+        return $pdo->query(
+            "SELECT thpt.*, px.tenPhuongXa, px.loaiDonVi
+             FROM TRUONG_THPT thpt
+             LEFT JOIN PHUONG_XA px ON px.maPhuongXa = thpt.maPhuongXa
+             ORDER BY px.tenPhuongXa, thpt.tenTruong"
+        )->fetchAll();
+    } catch (PDOException $error) {
+        // Keep older shared databases usable until the locality migration is imported.
+        if ($error->getCode() !== '42S02' && $error->getCode() !== '42S22') {
+            throw $error;
+        }
+        return $pdo->query(
+            "SELECT thpt.*, NULL AS tenPhuongXa, NULL AS loaiDonVi
+             FROM TRUONG_THPT thpt
+             ORDER BY thpt.tenTruong"
+        )->fetchAll();
+    }
+}
+
+$siteName = 'Tuyển Sinh 10 TP.HCM';
+$examName = 'Kỳ thi tuyển sinh lớp 10 TP.HCM';
 $examLabel = static function (array $exam, bool $includeCode = false) use ($examName): string {
     $label = trim((string)($exam['tenKyThi'] ?? ''));
     if ($label === '') {

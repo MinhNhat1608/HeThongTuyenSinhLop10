@@ -131,11 +131,7 @@ class M1_TruongTHPT
 
     public function getDanhSachTruongTHPT(): array
     {
-        return $this->db->query(
-            "SELECT maTruongTHPT, tenTruong, diaChi, khaNangTiepNhan
-             FROM TRUONG_THPT
-             ORDER BY maTruongTHPT ASC"
-        )->fetchAll();
+        return getSchoolsWithLocality($this->db);
     }
 }
 
