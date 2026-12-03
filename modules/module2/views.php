@@ -1168,7 +1168,7 @@ $ucMeta = [
                     <select name="maKyThi" class="m2-select" onchange="this.form.submit()">
                         <?php foreach ($dsKyThi as $kt): ?>
                             <option value="<?= htmlspecialchars($kt['maKyThi']) ?>" <?= $kt['maKyThi'] === $selectedKyThi ? 'selected' : '' ?>>
-                                <?= htmlspecialchars($examLabel($kt, true)) ?> · <?= htmlspecialchars($kt['trangThai']) ?>
+                                <?= htmlspecialchars($examLabel($kt, true)) ?>
                             </option>
                         <?php endforeach; ?>
                     </select>

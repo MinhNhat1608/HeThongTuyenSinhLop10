@@ -825,7 +825,7 @@ $nh = $traCuuData['nhapHoc'];
                 <?php endif; ?>
                 <?php foreach ($dsKyThi as $kt): ?>
                     <option value="<?= m4H($kt['maKyThi']) ?>" <?= $selectedKyThi === $kt['maKyThi'] ? 'selected' : '' ?>>
-                        <?= m4H($kt['tenKyThi']) ?> (<?= m4H($kt['trangThai']) ?>)
+                        <?= m4H($examLabel($kt, true)) ?>
                     </option>
                 <?php endforeach; ?>
             </select>
