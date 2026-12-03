@@ -61,15 +61,15 @@ $baseUrl = $insideModuleFolder ? '../../' : ($insideModules ? '../' : '');
 $siteName = 'Tuyển Sinh 10';
 $examName = 'Kỳ thi tuyển sinh vào lớp 10';
 $examLabel = static function (array $exam, bool $includeCode = false) use ($examName): string {
-    $year = (int)($exam['namTuyenSinh'] ?? 0);
-    if ($year === 0 && !empty($exam['ngayBatDau'])) {
-        $year = (int)date('Y', strtotime((string)$exam['ngayBatDau']));
+    $label = trim((string)($exam['tenKyThi'] ?? ''));
+    if ($label === '') {
+        $year = (int)($exam['namTuyenSinh'] ?? 0);
+        if ($year === 0 && !empty($exam['ngayBatDau'])) {
+            $year = (int)date('Y', strtotime((string)$exam['ngayBatDau']));
+        }
+        $label = $examName . ($year > 0 ? ' năm ' . $year : '');
     }
-    if ($year === 0 && !empty($exam['tenKyThi']) && preg_match('/20\d{2}/', (string)$exam['tenKyThi'], $match)) {
-        $year = (int)$match[0];
-    }
-    $label = $examName . ($year > 0 ? ' năm ' . $year : '');
-    if ($includeCode && !empty($exam['maKyThi'])) {
+    if ($includeCode && !empty($exam['maKyThi']) && strpos($label, (string)$exam['maKyThi']) === false) {
         $label .= ' (' . (string)$exam['maKyThi'] . ')';
     }
     return $label;
