@@ -28,12 +28,53 @@ if (!in_array($uc, $validUcs, true)) {
     header('Location: ' . $baseUrl . 'modules/module5/index.php');
     exit;
 }
-$roleUcs = $currentRole === 'VT_SO'
-    ? $validUcs
-    : ['tiep-nhan', 'nhap-hoc'];
-if (!in_array($uc, $roleUcs, true)) {
+$module5PermissionByUc = [
+    'tiep-nhan' => 'Q_TN_DSTT',
+    'nhap-hoc' => 'Q_XN_NH',
+    'phe-duyet' => 'Q_PD_KQTS',
+    'bao-cao' => 'Q_BC_TK',
+];
+$module5PermissionByAction = [
+    'tai_ds_trung_tuyen' => 'Q_TN_DSTT',
+    'xac_nhan_tiep_nhan' => 'Q_TN_DSTT',
+    'cap_nhat_ho_so_thieu' => 'Q_XN_NH',
+    'xac_nhan_nhap_hoc' => 'Q_XN_NH',
+    'tao_kq_du_kien' => 'Q_PD_KQTS',
+    'mo_xac_nhan_phe_duyet' => 'Q_PD_KQTS',
+    'xac_nhan_phe_duyet' => 'Q_PD_KQTS',
+    'tai_bao_cao_csv' => 'Q_BC_TK',
+];
+$module5Permissions = [];
+if (!$dbError) {
+    try {
+        $permissionStmt = $pdo->prepare('SELECT maQuyen FROM VAI_TRO_QUYEN WHERE maVaiTro = ?');
+        $permissionStmt->execute([$currentRole]);
+        $module5Permissions = $permissionStmt->fetchAll(PDO::FETCH_COLUMN);
+    } catch (Throwable $e) {
+        $dbError = 'Không thể đọc quyền Module 5 từ bảng VAI_TRO_QUYEN. Hãy kiểm tra schema chung của hệ thống.';
+    }
+}
+$hasModule5Permission = static fn(string $permission): bool => in_array($permission, $module5Permissions, true);
+
+if (!$dbError && !$hasModule5Permission($module5PermissionByUc[$uc])) {
     http_response_code(403);
-    exit('Chức năng này chỉ dành cho vai trò khác. Quay lại danh sách chức năng của bạn.');
+    $pageTitle = [
+        'tiep-nhan' => 'Tiếp nhận danh sách trúng tuyển',
+        'nhap-hoc' => 'Xác nhận nhập học',
+        'phe-duyet' => 'Phê duyệt kết quả tuyển sinh',
+        'bao-cao' => 'Xuất báo cáo thống kê',
+    ][$uc];
+    require __DIR__ . '/../../includes/header.php';
+    ?>
+    <div class="panel" style="max-width:720px;margin:32px auto;border-top:4px solid #dc2626;background:#fff">
+        <div style="font-size:32px;margin-bottom:8px" aria-hidden="true">🔒</div>
+        <h1 style="margin:0 0 8px;color:#0f172a;font-size:22px">Bạn không có quyền truy cập</h1>
+        <p style="margin:0 0 18px;color:#475569">Tài khoản hiện tại chưa được cấp quyền <strong><?= htmlspecialchars($pageTitle) ?></strong>. Vui lòng liên hệ quản trị viên để được cấp quyền phù hợp.</p>
+        <a href="<?= htmlspecialchars($baseUrl) ?>modules/module5/index.php" style="display:inline-flex;align-items:center;padding:10px 16px;border-radius:8px;background:#2563eb;color:#fff;text-decoration:none;font-weight:600">Quay lại danh sách chức năng</a>
+    </div>
+    <?php
+    require __DIR__ . '/../../includes/footer.php';
+    exit;
 }
 
 $flashSuccess = null;
@@ -43,13 +84,7 @@ $showConfirmPheDuyetModal = false;
 
 $dsKyThi      = [];
 $dsTruongTHPT = [];
-$formatKyThiLabel = static function (array $kyThi): string {
-    $label = (string)($kyThi['tenKyThi'] ?? 'Kỳ thi tuyển sinh vào lớp 10');
-    if (!empty($kyThi['trangThai'])) {
-        $label .= ' (' . $kyThi['trangThai'] . ')';
-    }
-    return $label;
-};
+$formatKyThiLabel = static fn(array $kyThi): string => $examLabel($kyThi, true);
 if (!$dbError) {
     $dsKyThi      = $pdo->query("SELECT * FROM KY_THI ORDER BY CASE WHEN trangThai IN ('Đang xét tuyển', 'Đang diễn ra', 'Đang mở') THEN 0 ELSE 1 END, ngayBatDau DESC, maKyThi DESC")->fetchAll();
     $dsTruongTHPT = $pdo->query("SELECT * FROM TRUONG_THPT ORDER BY maTruongTHPT ASC")->fetchAll();
@@ -59,14 +94,9 @@ $selectedKyThi  = $_REQUEST['maKyThi'] ?? ($activeExamId ?? ($dsKyThi[0]['maKyTh
 if ($dsKyThi && !in_array($selectedKyThi, array_column($dsKyThi, 'maKyThi'), true)) {
     $selectedKyThi = $dsKyThi[0]['maKyThi'];
 }
-if (!isset($_REQUEST['maKyThi']) && !$dbError) {
-    if ($uc === 'phe-duyet') {
-        $stmtKyThiXetTuyen = $pdo->query("SELECT maKyThi FROM KY_THI ORDER BY CASE WHEN trangThai = 'Đang xét tuyển' THEN 0 WHEN trangThai IN ('Đang diễn ra', 'Đang mở') THEN 1 ELSE 2 END, ngayBatDau DESC LIMIT 1");
-        $selectedKyThi = $stmtKyThiXetTuyen->fetchColumn() ?: $selectedKyThi;
-    } elseif (in_array($uc, ['bao-cao', 'tiep-nhan', 'nhap-hoc'], true)) {
-        $stmtKyThiCoKetQua = $pdo->query("SELECT hs.maKyThi FROM KET_QUA_XET_TUYEN kq JOIN HO_SO_DU_THI hs ON hs.maHoSo=kq.maHoSo JOIN KY_THI kt ON kt.maKyThi=hs.maKyThi WHERE kq.trangThai='Đã phê duyệt' ORDER BY kt.ngayBatDau DESC LIMIT 1");
-        $selectedKyThi = $stmtKyThiCoKetQua->fetchColumn() ?: $selectedKyThi;
-    }
+if ($uc === 'bao-cao' && !isset($_REQUEST['maKyThi']) && !$dbError) {
+    $stmtKyThiCoKetQua = $pdo->query("SELECT hs.maKyThi FROM KET_QUA_XET_TUYEN kq JOIN HO_SO_DU_THI hs ON hs.maHoSo=kq.maHoSo JOIN KY_THI kt ON kt.maKyThi=hs.maKyThi WHERE kq.trangThai='Đã phê duyệt' ORDER BY kt.ngayBatDau DESC LIMIT 1");
+    $selectedKyThi = $stmtKyThiCoKetQua->fetchColumn() ?: $selectedKyThi;
 }
 $selectedTruong = $_REQUEST['maTruongTHPT'] ?? ($dsTruongTHPT[0]['maTruongTHPT'] ?? 'THPT01');
 if ($currentRole === 'VT_THPT') {
@@ -89,55 +119,39 @@ if (!$dbError) {
             if (!hash_equals($_SESSION['csrf'] ?? '', $_POST['csrf'] ?? '')) {
                 throw new RuntimeException('Phiên thao tác không hợp lệ. Vui lòng tải lại trang và thử lại.');
             }
+            $requiredActionPermission = $module5PermissionByAction[$action] ?? null;
+            if ($requiredActionPermission !== null && !$hasModule5Permission($requiredActionPermission)) {
+                throw new RuntimeException('Bạn không có quyền thực hiện thao tác này. Vui lòng liên hệ quản trị viên để được cấp quyền.');
+            }
             if ($action === 'tai_ds_trung_tuyen') {
-                if (!in_array($currentRole, ['VT_SO', 'VT_THPT'], true)) throw new RuntimeException('Tài khoản không được phép tải danh sách trúng tuyển.');
                 $ctrlTiepNhan->taoTepDanhSach($selectedTruong, $selectedKyThi);
             } elseif ($action === 'tai_bao_cao_csv') {
-                if ($currentRole !== 'VT_SO') throw new RuntimeException('Chỉ cán bộ Sở GD&ĐT được xuất báo cáo thống kê.');
                 $loaiBC = $_POST['loaiBaoCao'] ?? 'BC_TRUNG_TUYEN_TRUONG';
                 $truongLoc = $_POST['truongLoc'] ?? '';
                 $ctrlBaoCao->taiBaoCaoCSV($loaiBC, $selectedKyThi, $truongLoc, $currentUserId);
             } elseif ($action === 'tao_kq_du_kien') {
-                if ($currentRole !== 'VT_SO') {
-                    throw new RuntimeException("Chỉ Cán bộ Sở GD&ĐT mới có quyền tạo kết quả xét tuyển.");
-                }
                 $ctrlPheDuyet->taoKetQuaXetTuyen($selectedKyThi);
                 $flashSuccess = "Đã tạo danh sách kết quả xét tuyển ở trạng thái 'Dự kiến'. Vui lòng kiểm tra trước khi phê duyệt.";
             } elseif ($action === 'mo_xac_nhan_phe_duyet') {
-                if ($currentRole !== 'VT_SO') {
-                    throw new RuntimeException("Chỉ Cán bộ Sở GD&ĐT mới có quyền phê duyệt kết quả tuyển sinh.");
-                }
                 $showConfirmPheDuyetModal = true;
             } elseif ($action === 'xac_nhan_phe_duyet') {
-                if ($currentRole !== 'VT_SO') {
-                    throw new RuntimeException("Chỉ Cán bộ Sở GD&ĐT mới có quyền phê duyệt kết quả tuyển sinh.");
-                }
                 $soLuong = $ctrlPheDuyet->xacNhanPheDuyet($selectedKyThi, $currentUserId);
                 $flashSuccess = "Phê duyệt kết quả tuyển sinh thành công ({$soLuong} hồ sơ đã chuyển sang trạng thái 'Đã phê duyệt').";
             }
 
             // 2. Tiếp nhận danh sách trúng tuyển
             elseif ($action === 'xac_nhan_tiep_nhan') {
-                if (!in_array($currentRole, ['VT_SO', 'VT_THPT'], true)) {
-                    throw new RuntimeException("Tài khoản không được phép tiếp nhận danh sách trúng tuyển.");
-                }
                 $ctrlTiepNhan->xacNhanTiepNhan($selectedTruong, $selectedKyThi, $currentUserId);
                 $flashSuccess = "Tiếp nhận danh sách trúng tuyển thành công! Dữ liệu thí sinh đã sẵn sàng cho bước Xác nhận nhập học.";
             }
 
             // 3. Xác nhận nhập học cho thí sinh
             elseif ($action === 'cap_nhat_ho_so_thieu') {
-                if (!in_array($currentRole, ['VT_SO', 'VT_THPT'], true)) {
-                    throw new RuntimeException("Tài khoản không được phép kiểm tra hồ sơ nhập học.");
-                }
                 $maKetQua = $_POST['maKetQua'] ?? '';
                 $ghiChu   = trim($_POST['ghiChu'] ?? '') ?: 'Thiếu giấy tờ bản cứng';
                 $ctrlNhapHoc->capNhatHoSoNhapHoc($maKetQua, $selectedTruong, $selectedKyThi, 'Thiếu hồ sơ', $ghiChu);
                 $flashSuccess = "Đã ghi nhận tình trạng 'Thiếu hồ sơ' cho thí sinh.";
             } elseif ($action === 'xac_nhan_nhap_hoc') {
-                if (!in_array($currentRole, ['VT_SO', 'VT_THPT'], true)) {
-                    throw new RuntimeException("Tài khoản không được phép xác nhận nhập học.");
-                }
                 $maKetQua = $_POST['maKetQua'] ?? '';
                 $ghiChu   = trim($_POST['ghiChu'] ?? '');
                 $maXN     = $ctrlNhapHoc->xacNhanNhapHoc($maKetQua, $selectedTruong, $selectedKyThi, $currentUserId, $ghiChu);
@@ -152,10 +166,10 @@ if (!$dbError) {
 require __DIR__ . '/../../includes/header.php';
 
 $ucMeta = [
-    'tiep-nhan' => ['title' => 'Tiếp nhận danh sách trúng tuyển', 'sub' => 'Actor: Cán bộ Trường THPT — Tiếp nhận danh sách kết quả tuyển sinh đã phê duyệt.'],
-    'nhap-hoc'  => ['title' => 'Xác nhận nhập học', 'sub' => 'Actor: Cán bộ Trường THPT — Kiểm tra hồ sơ bản cứng và ghi nhận xác nhận nhập học của thí sinh.'],
-    'phe-duyet' => ['title' => 'Phê duyệt kết quả tuyển sinh', 'sub' => 'Actor: Cán bộ Sở GD&ĐT — Tạo kết quả xét tuyển dự kiến và phê duyệt chính thức.'],
-    'bao-cao'   => ['title' => 'Xuất báo cáo thống kê', 'sub' => 'Actor: Cán bộ Sở GD&ĐT — Tổng hợp số liệu tuyển sinh theo tiêu chí và xuất báo cáo.'],
+    'tiep-nhan' => ['title' => 'Tiếp nhận danh sách trúng tuyển'],
+    'nhap-hoc'  => ['title' => 'Xác nhận nhập học'],
+    'phe-duyet' => ['title' => 'Phê duyệt kết quả tuyển sinh'],
+    'bao-cao'   => ['title' => 'Xuất báo cáo thống kê'],
 ];
 ?>
 
@@ -207,7 +221,6 @@ $ucMeta = [
 <div class="m5-head">
     <div>
         <h1><?= htmlspecialchars($ucMeta[$uc]['title']) ?></h1>
-        <p><?= htmlspecialchars($ucMeta[$uc]['sub']) ?></p>
     </div>
     <div class="m5-role-pill">
         <span>Vai trò đang đăng nhập: <?= htmlspecialchars($_SESSION['user']['role'] ?? $currentRole) ?></span>
@@ -399,7 +412,18 @@ $ucMeta = [
                     </thead>
                     <tbody>
                         <?php if (empty($dsNhapHoc)): ?>
-                            <tr><td colspan="6" style="text-align:center; color:#64748b;">Không có thí sinh trúng tuyển chính thức tại trường này.</td></tr>
+                            <tr>
+                                <td colspan="6" style="text-align:center; color:#64748b; padding:18px;">
+                                    <strong>Chưa có thí sinh trúng tuyển chính thức cho kỳ thi và trường đang chọn.</strong><br>
+                                    <?php if ($currentRole === 'VT_SO'): ?>
+                                        <small>Sở cần tạo và phê duyệt kết quả tuyển sinh trước. Sau đó cán bộ trường tiếp nhận danh sách để mở bước xác nhận nhập học.</small><br>
+                                        <a href="?uc=phe-duyet&amp;maKyThi=<?= urlencode($selectedKyThi) ?>" style="display:inline-block;margin-top:8px;font-weight:600;">Đi tới Phê duyệt kết quả tuyển sinh &rarr;</a>
+                                    <?php else: ?>
+                                        <small>Danh sách sẽ xuất hiện sau khi Sở phê duyệt kết quả và trường tiếp nhận danh sách trúng tuyển.</small><br>
+                                        <a href="?uc=tiep-nhan&amp;maKyThi=<?= urlencode($selectedKyThi) ?>&amp;maTruongTHPT=<?= urlencode($selectedTruong) ?>" style="display:inline-block;margin-top:8px;font-weight:600;">Đi tới Tiếp nhận danh sách trúng tuyển &rarr;</a>
+                                    <?php endif; ?>
+                                </td>
+                            </tr>
                         <?php else: ?>
                             <?php foreach ($dsNhapHoc as $row):
                                 $daXacNhan = ($row['trangThaiNhapHoc'] === 'Đã xác nhận nhập học');

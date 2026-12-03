@@ -31,14 +31,34 @@ if (!in_array($uc, $validUcs, true)) {
 }
 
 $roleUcs = match ($currentRole) {
-    'VT_SO' => ['phan-bo', 'lap-ho-so'],
+    'VT_SO' => ['phan-bo'],
     'VT_THCS' => ['lap-ho-so'],
     'VT_TS' => ['dang-ky-nv', 'cap-nhat-nv'],
     default => [],
 };
 if (!in_array($uc, $roleUcs, true)) {
+    $allowedRoleLabel = match ($uc) {
+        'phan-bo' => 'Cán bộ Sở GD&ĐT',
+        'lap-ho-so' => 'Cán bộ Trường THCS',
+        'dang-ky-nv', 'cap-nhat-nv' => 'Thí sinh',
+        default => 'vai trò phù hợp',
+    };
     http_response_code(403);
-    exit('<!doctype html><html lang="vi"><meta charset="utf-8"><title>Không có quyền</title><body style="font:16px Arial;padding:48px;color:#172b43"><h1>Không có quyền truy cập</h1><p>Chức năng này dành cho vai trò khác.</p><a href="' . htmlspecialchars($baseUrl) . 'modules/module1/index.php">Quay lại Module 1</a></body></html>');
+    require __DIR__ . '/../../includes/header.php';
+    ?>
+    <div style="background:#fff;border:1px solid #fecaca;border-left:5px solid #dc2626;border-radius:14px;padding:24px;max-width:680px;box-shadow:0 2px 8px rgba(15,23,42,0.04);">
+        <h2 style="margin:0 0 8px;color:#991b1b;">Không có quyền truy cập</h2>
+        <p style="margin:0 0 16px;color:#475569;line-height:1.5;">
+            Tài khoản hiện tại không có quyền sử dụng chức năng này. Chức năng này chỉ dành cho <strong><?= htmlspecialchars($allowedRoleLabel) ?></strong>.
+        </p>
+        <a href="<?= htmlspecialchars($baseUrl) ?>modules/module1/index.php"
+           style="display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border-radius:8px;background:#1d5d90;color:#fff;font-weight:600;text-decoration:none;">
+            &larr; Quay lại Hồ sơ &amp; Nguyện vọng
+        </a>
+    </div>
+    <?php
+    require __DIR__ . '/../../includes/footer.php';
+    exit;
 }
 
 // Xử lý tải file mẫu Excel (.xlsx) và tải danh sách tài khoản (.csv) trước khi xuất HTML
@@ -311,19 +331,15 @@ require __DIR__ . '/../../includes/header.php';
 $ucMeta = [
     'phan-bo' => [
         'title' => 'Phân bổ chỉ tiêu tuyển sinh',
-        'sub' => 'Actor: Cán bộ Sở GD&ĐT — Nhập chỉ tiêu (Thường, Chuyên, Tích hợp), kiểm tra sức chứa và phê duyệt khóa dữ liệu.',
     ],
     'lap-ho-so' => [
         'title' => 'Lập hồ sơ dự thi',
-        'sub' => 'Actor: Cán bộ Trường THCS — Nhập danh sách thí sinh từ tệp Excel (.xlsx), kiểm tra hợp lệ và cấp tài khoản.',
     ],
     'dang-ky-nv' => [
         'title' => 'Đăng ký nguyện vọng',
-        'sub' => 'Actor: Thí sinh — Chọn Trường THPT và Hệ xét tuyển (Thường, Chuyên, Tích hợp) theo thứ tự NV1, NV2, NV3.',
     ],
     'cap-nhat-nv' => [
         'title' => 'Cập nhật nguyện vọng',
-        'sub' => 'Actor: Thí sinh — Điều chỉnh Trường THPT, Hệ xét tuyển hoặc thứ tự ưu tiên trong thời hạn cổng mở.',
     ],
 ];
 ?>
@@ -390,7 +406,6 @@ $ucMeta = [
 <div class="m1-head">
     <div>
         <h1><?= htmlspecialchars($ucMeta[$uc]['title']) ?></h1>
-        <p><?= htmlspecialchars($ucMeta[$uc]['sub']) ?></p>
     </div>
     <div class="m1-role-pill">
         <span>Vai trò: <strong><?= htmlspecialchars($_SESSION['user']['role'] ?? $currentRole) ?></strong></span>

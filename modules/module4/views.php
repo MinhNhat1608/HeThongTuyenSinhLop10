@@ -396,6 +396,36 @@ require __DIR__ . '/../../includes/header.php';
 .m4-check-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px;margin:12px 0}
 .m4-check-item{display:flex;gap:8px;align-items:flex-start;padding:10px;border:1px solid var(--border);border-radius:8px;background:#fff}
 .m4-slip-head{border-bottom:2px solid var(--navy);padding-bottom:12px;margin-bottom:16px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
+.m4-result-sheet{overflow:hidden;padding:0}
+.m4-result-hero{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;padding:25px 28px;background:linear-gradient(115deg,#123b65,#1d5d90);color:#fff}
+.m4-result-eyebrow{font-size:11px;font-weight:700;letter-spacing:.11em;text-transform:uppercase;opacity:.78}
+.m4-result-hero h2{margin:6px 0;font-size:22px;color:#fff}
+.m4-result-hero p{margin:0;color:rgba(255,255,255,.8);font-size:13px}
+.m4-result-status{display:inline-flex;align-items:center;gap:8px;padding:9px 13px;border-radius:999px;background:#fff;color:#166534;font-size:13px;font-weight:700;white-space:nowrap}
+.m4-result-status.is-fail{color:#9a3412}
+.m4-result-body{padding:22px 26px}
+.m4-result-identity{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:0 0 20px;border-bottom:1px solid var(--border)}
+.m4-result-identity div{min-width:0}
+.m4-result-identity small{display:block;margin-bottom:5px;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+.m4-result-identity strong{display:block;color:var(--navy);font-size:14px;overflow-wrap:anywhere}
+.m4-result-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:19px 0 24px}
+.m4-result-metric{padding:15px 17px;border:1px solid var(--border);border-radius:12px;background:#f8fafc}
+.m4-result-metric span{display:block;color:var(--muted);font-size:12px}
+.m4-result-metric strong{display:block;margin-top:5px;color:var(--navy);font-size:25px;line-height:1.1}
+.m4-result-section{margin-top:22px}
+.m4-result-section h3{margin:0 0 12px;color:var(--navy);font-size:16px}
+.m4-score-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:12px}
+.m4-score-card{padding:15px;border:1px solid var(--border);border-radius:12px;background:#fff}
+.m4-score-card-top{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--muted);font-size:12px}
+.m4-score-card-top strong{color:var(--navy);font-size:14px}
+.m4-score-value{display:block;margin:12px 0 5px;color:#1d5d90;font-size:32px;font-weight:800;line-height:1}
+.m4-score-detail{color:var(--muted);font-size:11px;line-height:1.5}
+.m4-admission-box{display:flex;justify-content:space-between;gap:16px;align-items:center;padding:16px 18px;border:1px solid #bfdbfe;border-radius:12px;background:#eff6ff}
+.m4-admission-box strong{display:block;color:var(--navy);font-size:14px}
+.m4-admission-box p{margin:4px 0 0;color:#475569;font-size:12px}
+.m4-result-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
+@media(max-width:760px){.m4-result-identity{grid-template-columns:repeat(2,minmax(0,1fr))}.m4-result-hero{padding:20px;flex-direction:column}.m4-result-body{padding:18px}}
+@media(max-width:480px){.m4-result-identity,.m4-result-metrics{grid-template-columns:1fr}.m4-result-status{white-space:normal}.m4-result-actions .m4-btn{width:100%;justify-content:center}}
 @media print{
     body *{visibility:hidden}
     #phieuBaoDiem,#phieuBaoDiem *{visibility:visible}
@@ -660,7 +690,7 @@ m4UpdateRolePreview();
             <select name="maKyThi" id="m4KyThiSelect" onchange="this.form.submit()">
                 <?php foreach ($dsKyThiTS as $kt): ?>
                     <option value="<?= m4H($kt['maKyThi']) ?>" <?= $selectedKyThi === $kt['maKyThi'] ? 'selected' : '' ?>>
-                        <?= m4H($kt['tenKyThi']) ?> (<?= m4H($kt['trangThaiKetQua'] ?: 'Chưa công bố') ?>)
+                        <?= m4H($examLabel($kt, true)) ?> · <?= m4H($kt['trangThaiKetQua'] ?: 'Chưa công bố') ?>
                     </option>
                 <?php endforeach; ?>
             </select>
@@ -681,126 +711,91 @@ $xt = $traCuuData['xetTuyen'];
 $tt = $traCuuData['trungTuyen'];
 $nh = $traCuuData['nhapHoc'];
 ?>
-<div class="m4-panel" id="phieuBaoDiem">
-    <div class="m4-slip-head">
+<?php $isPass = (($tt['ketQua'] ?? '') === 'Trúng tuyển'); ?>
+<div class="m4-panel m4-result-sheet" id="phieuBaoDiem">
+    <header class="m4-result-hero">
         <div>
-            <div style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px">Sở Giáo dục và Đào tạo</div>
-            <h2 style="margin:4px 0;color:var(--navy)">PHIẾU BÁO ĐIỂM &amp; KẾT QUẢ TUYỂN SINH LỚP 10</h2>
-            <div style="font-size:13px;color:var(--muted)"><?= m4H($ts['tenKyThi']) ?></div>
+            <div class="m4-result-eyebrow">Sở Giáo dục và Đào tạo</div>
+            <h2>Phiếu kết quả tuyển sinh lớp 10</h2>
+            <p><?= m4H($examLabel(['tenKyThi' => $ts['tenKyThi'], 'ngayBatDau' => $ts['ngayBatDau'] ?? null, 'maKyThi' => $ts['maKyThi'] ?? ''], true)) ?></p>
         </div>
-        <div style="text-align:right">
-            <span class="m4-badge m4-badge-blue">SBD: <?= m4H($ts['soBaoDanh'] ?: '--') ?></span>
-        </div>
-    </div>
+        <span class="m4-result-status <?= $isPass ? '' : 'is-fail' ?>"><span aria-hidden="true"><?= $isPass ? '✓' : '•' ?></span><?= m4H($tt['ketQua'] ?? 'Đã công bố') ?></span>
+    </header>
 
-    <div class="m4-scroll" style="margin-bottom:18px">
-        <table class="m4-table">
-            <tbody>
-                <tr><th style="width:240px">Họ và tên thí sinh</th><td><strong><?= m4H($ts['hoTen']) ?></strong></td></tr>
-                <tr><th>CCCD / Mã định danh</th><td><?= m4H($ts['cccdMaDinhDanh']) ?></td></tr>
-                <tr><th>Ngày sinh / Giới tính</th><td><?= m4H(date('d/m/Y', strtotime($ts['ngaySinh']))) ?> · <?= m4H($ts['gioiTinh']) ?></td></tr>
-                <tr><th>Trường THCS</th><td><?= m4H($ts['tenTruongTHCS']) ?></td></tr>
-                <?php if (!empty($ts['tenDiaDiem'])): ?>
-                    <tr><th>Địa điểm &amp; Phòng thi</th><td><?= m4H($ts['tenDiaDiem']) ?> — <?= m4H($ts['tenPhong']) ?></td></tr>
-                <?php endif; ?>
-            </tbody>
-        </table>
-    </div>
-
-    <h3 style="margin:0 0 10px;color:var(--navy)">1. Bảng điểm chi tiết các môn thi</h3>
-    <div class="m4-scroll" style="margin-bottom:18px">
-        <table class="m4-table">
-            <thead>
-                <tr>
-                    <th>Môn thi</th>
-                    <th>Điểm ban đầu</th>
-                    <th>Điểm phúc khảo</th>
-                    <th>Điểm chính thức</th>
-                    <th>Ghi chú</th>
-                </tr>
-            </thead>
-            <tbody>
-            <?php if (!$diemThi): ?>
-                <tr><td colspan="5">Chưa có dữ liệu điểm chi tiết từng môn.</td></tr>
+    <div class="m4-result-body">
+        <div class="m4-result-identity">
+            <div><small>Thí sinh</small><strong><?= m4H($ts['hoTen']) ?></strong></div>
+            <div><small>Số báo danh</small><strong><?= m4H($ts['soBaoDanh'] ?: '--') ?></strong></div>
+            <div><small>Ngày sinh</small><strong><?= m4H(date('d/m/Y', strtotime($ts['ngaySinh']))) ?></strong></div>
+            <div><small>Trường THCS</small><strong><?= m4H($ts['tenTruongTHCS']) ?></strong></div>
+            <?php if (!empty($ts['tenDiaDiem'])): ?>
+                <div><small>Địa điểm thi</small><strong><?= m4H($ts['tenDiaDiem']) ?></strong></div>
+                <div><small>Phòng thi</small><strong><?= m4H($ts['tenPhong']) ?></strong></div>
             <?php endif; ?>
-            <?php foreach ($diemThi as $d): ?>
-                <?php $hasPK = (($d['trangThaiPhucKhao'] ?? '') === 'Đã cập nhật'); ?>
-                <tr>
-                    <td><strong><?= m4H($d['tenMon']) ?></strong></td>
-                    <td><?= number_format((float)$d['diemBanDau'], 2) ?></td>
-                    <td><?= $hasPK ? number_format((float)$d['diemPhucKhao'], 2) : '—' ?></td>
-                    <td><strong><?= number_format((float)$d['diemHieuLuc'], 2) ?></strong></td>
-                    <td>
-                        <?php if ($hasPK): ?>
-                            <span class="m4-badge m4-badge-blue">Đã phúc khảo<?= !empty($d['bienBanGiaiTrinh']) ? ': ' . m4H($d['bienBanGiaiTrinh']) : '' ?></span>
-                        <?php else: ?>
-                            —
-                        <?php endif; ?>
-                    </td>
-                </tr>
-            <?php endforeach; ?>
-            </tbody>
-        </table>
-    </div>
+        </div>
 
-    <h3 style="margin:0 0 10px;color:var(--navy)">2. Điểm ưu tiên &amp; Kết quả xét tuyển</h3>
-    <div class="m4-scroll" style="margin-bottom:18px">
-        <table class="m4-table">
-            <tbody>
-                <tr>
-                    <th style="width:240px">Đối tượng &amp; Điểm ưu tiên</th>
-                    <td><?= m4H($xt['doiTuongUuTien'] ?? 'Không ưu tiên') ?> — <strong><?= number_format((float)($xt['diemUuTien'] ?? 0), 2) ?> điểm</strong></td>
-                </tr>
-                <tr>
-                    <th>Tổng điểm xét tuyển</th>
-                    <td><strong style="font-size:16px;color:var(--navy)"><?= number_format((float)($tt['tongDiemXetTuyen'] ?? 0), 2) ?></strong>
-                        <?php if (!empty($xt['tenQuyTac'])): ?>
-                            <small style="color:var(--muted)"> (Theo <?= m4H($xt['tenQuyTac']) ?>)</small>
-                        <?php endif; ?>
-                    </td>
-                </tr>
-                <tr>
-                    <th>Kết quả tuyển sinh</th>
-                    <td>
-                        <?php $isPass = (($tt['ketQua'] ?? '') === 'Trúng tuyển'); ?>
-                        <span class="m4-badge <?= $isPass ? 'm4-badge-green' : 'm4-badge-red' ?>">
-                            <?= m4H($tt['ketQua'] ?? '--') ?>
-                        </span>
-                    </td>
-                </tr>
+        <div class="m4-result-metrics">
+            <div class="m4-result-metric"><span>Tổng điểm xét tuyển</span><strong><?= number_format((float)($tt['tongDiemXetTuyen'] ?? 0), 2) ?></strong></div>
+            <div class="m4-result-metric"><span>Điểm ưu tiên</span><strong><?= number_format((float)($xt['diemUuTien'] ?? 0), 2) ?></strong></div>
+            <div class="m4-result-metric"><span>Nguyện vọng trúng tuyển</span><strong><?= $isPass ? 'NV' . (int)$tt['nguyenVongTrungTuyen'] : '—' ?></strong></div>
+        </div>
+
+        <section class="m4-result-section">
+            <h3>Kết quả từng môn</h3>
+            <?php if (!$diemThi): ?>
+                <div class="m4-alert m4-alert-info">Chưa có dữ liệu điểm chi tiết từng môn.</div>
+            <?php else: ?>
+                <div class="m4-score-grid">
+                    <?php foreach ($diemThi as $d): ?>
+                        <?php $hasPK = (($d['trangThaiPhucKhao'] ?? '') === 'Đã cập nhật'); ?>
+                        <article class="m4-score-card">
+                            <div class="m4-score-card-top"><strong><?= m4H($d['tenMon']) ?></strong><span><?= $hasPK ? 'Đã phúc khảo' : 'Điểm chính thức' ?></span></div>
+                            <strong class="m4-score-value"><?= number_format((float)$d['diemHieuLuc'], 2) ?></strong>
+                            <div class="m4-score-detail">
+                                Điểm ban đầu: <?= number_format((float)$d['diemBanDau'], 2) ?>
+                                <?php if ($hasPK): ?>
+                                    <br>Điểm phúc khảo: <?= number_format((float)$d['diemPhucKhao'], 2) ?>
+                                    <?php if (!empty($d['bienBanGiaiTrinh'])): ?><br><?= m4H($d['bienBanGiaiTrinh']) ?><?php endif; ?>
+                                <?php endif; ?>
+                            </div>
+                        </article>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
+        </section>
+
+        <section class="m4-result-section">
+            <h3>Thông tin trúng tuyển &amp; nhập học</h3>
+            <div class="m4-admission-box">
+                <div>
+                    <?php if ($isPass): ?>
+                        <strong><?= m4H($tt['tenTruongTrungTuyen'] ?? 'Đã trúng tuyển') ?></strong>
+                        <p>Nguyện vọng <?= (int)$tt['nguyenVongTrungTuyen'] ?><?= !empty($tt['tenHeXetTuyen']) ? ' · ' . m4H($tt['tenHeXetTuyen']) : '' ?></p>
+                    <?php else: ?>
+                        <strong>Kết quả xét tuyển</strong>
+                        <p><?= m4H($tt['ketQua'] ?? 'Đã công bố') ?></p>
+                    <?php endif; ?>
+                </div>
                 <?php if ($isPass): ?>
-                    <tr><th>Trường THPT trúng tuyển</th><td><strong><?= m4H($tt['tenTruongTrungTuyen'] ?? '--') ?></strong></td></tr>
-                    <tr>
-                        <th>Nguyện vọng trúng tuyển</th>
-                        <td>
-                            Nguyện vọng <?= (int)$tt['nguyenVongTrungTuyen'] ?>
-                            <?= !empty($tt['tenHeXetTuyen']) ? ' — ' . m4H($tt['tenHeXetTuyen']) : '' ?>
-                        </td>
-                    </tr>
+                    <span class="m4-badge <?= $nh ? 'm4-badge-green' : 'm4-badge-amber' ?>"><?= $nh ? m4H($nh['trangThaiNhapHoc']) : 'Chưa có xác nhận nhập học' ?></span>
                 <?php endif; ?>
-                <?php if ($nh !== null): ?>
-                    <!-- Alternative flow 6.1: Chỉ hiển thị trạng thái nhập học khi Trường THPT đã cập nhật -->
-                    <tr>
-                        <th>Trạng thái nhập học</th>
-                        <td>
-                            <span class="m4-badge m4-badge-green"><?= m4H($nh['trangThaiNhapHoc']) ?></span>
-                            <?php if (!empty($nh['thoiGianXacNhan'])): ?>
-                                <small style="color:var(--muted)"> (Cập nhật lúc <?= m4H($nh['thoiGianXacNhan']) ?>)</small>
-                            <?php endif; ?>
-                        </td>
-                    </tr>
-                <?php endif; ?>
-            </tbody>
-        </table>
-    </div>
+            </div>
+            <?php if (!empty($xt['doiTuongUuTien']) || !empty($xt['tenQuyTac'])): ?>
+                <p class="m4-score-detail" style="margin:10px 2px 0">
+                    Đối tượng ưu tiên: <?= m4H($xt['doiTuongUuTien'] ?? 'Không ưu tiên') ?>
+                    <?php if (!empty($xt['tenQuyTac'])): ?> · Công thức theo <?= m4H($xt['tenQuyTac']) ?><?php endif; ?>
+                </p>
+            <?php endif; ?>
+        </section>
 
-    <div class="m4-no-print" style="display:flex;gap:10px;flex-wrap:wrap">
+    <div class="m4-result-actions m4-no-print">
         <a class="m4-btn" href="<?= m4H(m4Url(['uc' => 'tra-cuu', 'maKyThi' => $selectedKyThi, 'download' => 'pdf'])) ?>">
             Tải phiếu báo điểm (PDF)
         </a>
         <button type="button" class="m4-btn m4-btn-secondary" onclick="window.print()">
             In phiếu báo điểm
         </button>
+    </div>
     </div>
 </div>
 <?php endif; ?>

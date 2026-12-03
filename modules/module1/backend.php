@@ -588,6 +588,18 @@ class M1_ExcelHelper
         'MaDoiTuongUuTien',
     ];
 
+    public const FORMAT_GUIDE_ROW = [
+        '[Bắt buộc] 9–20 chữ số, không trùng (VD: 079211000101)',
+        '[Bắt buộc] Họ tên đầy đủ, <=100 ký tự (VD: Nguyễn Văn A)',
+        '[Bắt buộc] YYYY-MM-DD hoặc DD/MM/YYYY (VD: 2011-04-12)',
+        '[Bắt buộc] Chỉ nhập: Nam / Nữ / Khác',
+        '[Tùy chọn] Địa chỉ thường trú (<=255 ký tự)',
+        '[Bắt buộc] YYYY-YYYY (VD: 2025-2026)',
+        '[Bắt buộc] Số từ 0.00 đến 10.00 (VD: 8.50)',
+        '[Bắt buộc] Chỉ nhập: Giỏi / Khá / Trung bình / Yếu',
+        '[Tùy chọn] Mã ở sheet HuongDan_NhapLieu (mặc định: UT00)',
+    ];
+
     public static function taoFileMauXlsx(array $dsUuTien): string
     {
         if (!class_exists('ZipArchive')) {
@@ -599,27 +611,36 @@ class M1_ExcelHelper
             throw new RuntimeException('Không thể tạo tệp tạm để xuất mẫu Excel.');
         }
 
+        // Sheet 1 chỉ gồm dòng tiêu đề + dòng hướng dẫn định dạng từng cột; người dùng nhập dữ liệu thật từ dòng 3.
         $sheet1Rows = [
             self::TEMPLATE_HEADERS,
-            ['079211000101', 'Nguyễn Minh Tuấn', '2011-04-12', 'Nam', '15 Nguyễn Thị Minh Khai, Q.1, TP.HCM', '2025-2026', '8.75', 'Giỏi', 'UT00'],
-            ['079311000102', 'Trần Ngọc Thảo Linh', '2011-09-25', 'Nữ', '88 Pasteur, Q.3, TP.HCM', '2025-2026', '8.20', 'Khá', 'UT01'],
+            self::FORMAT_GUIDE_ROW,
         ];
 
         $sheet2Rows = [
-            ['MaDoiTuongUuTien', 'TenDoiTuong', 'MucUuTien', 'GhiChu'],
+            ['TenCot', 'BatBuoc', 'DinhDang_GiaTriHopLe', 'ViDu', 'GhiChu'],
+            ['CCCD_MaDinhDanh', 'Bắt buộc', 'Chuỗi 9–20 chữ số, không chứa khoảng trắng', '079211000101', 'Không trùng trong file và chưa tồn tại trên hệ thống; dùng làm tên đăng nhập'],
+            ['HoTen', 'Bắt buộc', 'Họ và tên đầy đủ, tối đa 100 ký tự', 'Nguyễn Văn A', ''],
+            ['NgaySinh', 'Bắt buộc', 'YYYY-MM-DD hoặc DD/MM/YYYY (nhỏ hơn ngày hiện tại)', '2011-04-12', 'Có thể định dạng Text hoặc Date trong Excel'],
+            ['GioiTinh', 'Bắt buộc', 'Nam | Nữ | Khác', 'Nam', 'Nhập đúng 1 trong 3 giá trị quy định'],
+            ['DiaChi', 'Tùy chọn', 'Văn bản tối đa 255 ký tự', '15 Nguyễn Thị Minh Khai, Q.1', 'Có thể để trống'],
+            ['NamHoc', 'Bắt buộc', 'YYYY-YYYY', '2025-2026', 'Năm học lớp 9'],
+            ['DiemHocTap', 'Bắt buộc', 'Số thập phân từ 0.00 đến 10.00', '8.75', 'Dùng dấu chấm hoặc dấu phẩy đều được'],
+            ['XepLoai', 'Bắt buộc', 'Giỏi | Khá | Trung bình | Yếu', 'Giỏi', 'Nhập đúng 1 trong 4 mức xếp loại'],
+            ['MaDoiTuongUuTien', 'Tùy chọn', 'Mã trong bảng bên dưới', 'UT00', 'Bỏ trống hệ thống tự gán UT00 (Không ưu tiên)'],
+            [],
+            ['DANH SÁCH MÃ ĐỐI TƯỢNG ƯU TIÊN HỢP LỆ', '', '', '', ''],
+            ['MaDoiTuongUuTien', 'TenDoiTuong', 'MucUuTien', 'CachDung', ''],
         ];
         foreach ($dsUuTien as $ut) {
             $sheet2Rows[] = [
                 (string)$ut['maDoiTuong'],
                 (string)$ut['tenDoiTuong'],
                 (string)$ut['mucUuTien'],
-                'Điền mã này vào cột MaDoiTuongUuTien (mặc định UT00)',
+                'Điền mã này vào cột MaDoiTuongUuTien ở sheet DanhSachHoSo',
+                '',
             ];
         }
-        $sheet2Rows[] = ['', 'Định dạng NgaySinh', 'YYYY-MM-DD hoặc DD/MM/YYYY', 'Ví dụ: 2011-04-12'];
-        $sheet2Rows[] = ['', 'Giá trị GioiTinh', 'Nam / Nữ / Khác', ''];
-        $sheet2Rows[] = ['', 'Giá trị DiemHocTap', 'Số từ 0.00 đến 10.00', 'Ví dụ: 8.75'];
-        $sheet2Rows[] = ['', 'Giá trị XepLoai', 'Giỏi / Khá / Trung bình / Yếu', ''];
 
         $zip = new ZipArchive();
         if ($zip->open($tmpFile, ZipArchive::OVERWRITE) !== true) {
@@ -632,8 +653,14 @@ class M1_ExcelHelper
         $zip->addFromString('xl/workbook.xml', self::buildWorkbookXml());
         $zip->addFromString('xl/_rels/workbook.xml.rels', self::buildWorkbookRelsXml());
         $zip->addFromString('xl/styles.xml', self::buildStylesXml());
-        $zip->addFromString('xl/worksheets/sheet1.xml', self::buildWorksheetXml($sheet1Rows));
-        $zip->addFromString('xl/worksheets/sheet2.xml', self::buildWorksheetXml($sheet2Rows));
+        $zip->addFromString(
+            'xl/worksheets/sheet1.xml',
+            self::buildWorksheetXml($sheet1Rows, true, [28, 28, 28, 20, 28, 22, 22, 26, 30])
+        );
+        $zip->addFromString(
+            'xl/worksheets/sheet2.xml',
+            self::buildWorksheetXml($sheet2Rows, false, [24, 34, 38, 28, 42])
+        );
         $zip->close();
 
         $binary = file_get_contents($tmpFile);
@@ -704,6 +731,7 @@ class M1_ExcelHelper
 
             $rawRows = [];
             foreach ($sx->sheetData->row as $rowNode) {
+                $rowNumAttr = isset($rowNode['r']) ? (int)$rowNode['r'] : (count($rawRows) + 1);
                 $rowCells = [];
                 foreach ($rowNode->c as $cell) {
                     $ref = (string)$cell['r'];
@@ -740,7 +768,7 @@ class M1_ExcelHelper
                         $normalized[$i] = $rowCells[$i] ?? '';
                     }
                     if (implode('', $normalized) !== '') {
-                        $rawRows[] = $normalized;
+                        $rawRows[] = ['rowNum' => $rowNumAttr, 'cells' => $normalized];
                     }
                 }
             }
@@ -748,11 +776,11 @@ class M1_ExcelHelper
             $zip->close();
         }
 
-        if (count($rawRows) < 2) {
+        if (count($rawRows) < 1) {
             throw new RuntimeException('Tệp không đúng định dạng quy định hoặc không đúng mẫu template');
         }
 
-        $headerRow = $rawRows[0];
+        $headerRow = $rawRows[0]['cells'];
         $headerMap = [];
         foreach ($headerRow as $idx => $colName) {
             $norm = self::normalizeHeader($colName);
@@ -770,17 +798,31 @@ class M1_ExcelHelper
 
         $rows = [];
         for ($r = 1; $r < count($rawRows); $r++) {
-            $line = $rawRows[$r];
+            $line = $rawRows[$r]['cells'];
             $item = [];
             foreach (self::TEMPLATE_HEADERS as $colHeader) {
                 $idx = $headerMap[self::normalizeHeader($colHeader)];
                 $item[$colHeader] = trim((string)($line[$idx] ?? ''));
             }
-            $item['_excelRow'] = $r + 1;
+            if ($r === 1 && self::isFormatGuideRow($item)) {
+                continue;
+            }
+            $item['_excelRow'] = $rawRows[$r]['rowNum'];
             $rows[] = $item;
         }
 
+        if (empty($rows)) {
+            throw new RuntimeException('Tệp Excel chưa có dòng dữ liệu thí sinh nào. Vui lòng nhập thông tin thí sinh từ dòng 3 trở đi.');
+        }
+
         return $rows;
+    }
+
+    private static function isFormatGuideRow(array $item): bool
+    {
+        $cccd = $item['CCCD_MaDinhDanh'] ?? '';
+        $hoTen = $item['HoTen'] ?? '';
+        return strpos($cccd, '[Bắt buộc]') === 0 || strpos($hoTen, '[Bắt buộc]') === 0;
     }
 
     private static function normalizeHeader(string $header): string
@@ -905,7 +947,7 @@ class M1_ExcelHelper
             . 'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
             . '<sheets>'
             . '<sheet name="DanhSachHoSo" sheetId="1" r:id="rId1"/>'
-            . '<sheet name="HuongDan_MaUuTien" sheetId="2" r:id="rId2"/>'
+            . '<sheet name="HuongDan_NhapLieu" sheetId="2" r:id="rId2"/>'
             . '</sheets>'
             . '</workbook>';
     }
@@ -924,31 +966,45 @@ class M1_ExcelHelper
     {
         return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
             . '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
-            . '<fonts count="2">'
+            . '<fonts count="3">'
             . '<font><sz val="11"/><name val="Calibri"/></font>'
             . '<font><b/><sz val="11"/><name val="Calibri"/></font>'
+            . '<font><i/><sz val="10"/><color rgb="FF475569"/><name val="Calibri"/></font>'
             . '</fonts>'
-            . '<fills count="2">'
+            . '<fills count="3">'
             . '<fill><patternFill patternType="none"/></fill>'
             . '<fill><patternFill patternType="solid"><fgColor rgb="FFE8F2FB"/></patternFill></fill>'
+            . '<fill><patternFill patternType="solid"><fgColor rgb="FFFFFBEB"/></patternFill></fill>'
             . '</fills>'
             . '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>'
             . '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
-            . '<cellXfs count="2">'
+            . '<cellXfs count="3">'
             . '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
             . '<xf numFmtId="0" fontId="1" fillId="1" borderId="0" xfId="0" applyFont="1" applyFill="1"/>'
+            . '<xf numFmtId="0" fontId="2" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment wrapText="1" vertical="top"/></xf>'
             . '</cellXfs>'
             . '</styleSheet>';
     }
 
-    private static function buildWorksheetXml(array $rows): string
+    private static function buildWorksheetXml(array $rows, bool $hasGuideRow = false, array $colWidths = []): string
     {
         $xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
-            . '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
-            . '<sheetData>';
+            . '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">';
+        if (!empty($colWidths)) {
+            $xml .= '<cols>';
+            foreach (array_values($colWidths) as $idx => $w) {
+                $colNum = $idx + 1;
+                $xml .= '<col min="' . $colNum . '" max="' . $colNum . '" width="' . (int)$w . '" customWidth="1"/>';
+            }
+            $xml .= '</cols>';
+        }
+        $xml .= '<sheetData>';
         foreach ($rows as $rIdx => $row) {
+            if (empty($row)) {
+                continue;
+            }
             $rowNum = $rIdx + 1;
-            $styleAttr = ($rowNum === 1) ? ' s="1"' : '';
+            $styleAttr = ($rowNum === 1) ? ' s="1"' : (($hasGuideRow && $rowNum === 2) ? ' s="2"' : '');
             $xml .= '<row r="' . $rowNum . '">';
             foreach (array_values($row) as $cIdx => $val) {
                 $cellRef = self::indexToColumnLetters($cIdx) . $rowNum;

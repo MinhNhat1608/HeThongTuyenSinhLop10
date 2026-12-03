@@ -36,10 +36,11 @@ $catalog = [
     ],
     [
         'perm'  => 'Q_TC_DIEM',
-        'title' => 'Tra cứu điểm thi & kết quả',
+        'title' => 'Tra cứu điểm & kết quả tuyển sinh',
         'desc'  => 'Xem bảng điểm từng môn, điểm ưu tiên, kết quả trúng tuyển và tải phiếu báo điểm PDF.',
         'icon'  => '🔎',
         'href'  => '?uc=tra-cuu',
+        'action' => 'Tra cứu điểm',
     ],
     [
         'perm'  => 'Q_CN_DIEM',
