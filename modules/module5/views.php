@@ -43,16 +43,7 @@ $showConfirmPheDuyetModal = false;
 
 $dsKyThi      = [];
 $dsTruongTHPT = [];
-$formatKyThiLabel = static function (array $kyThi): string {
-    $label = 'Kỳ thi tuyển sinh vào lớp 10';
-    if (!empty($kyThi['ngayBatDau'])) {
-        $label .= ' · ' . date('d/m/Y', strtotime($kyThi['ngayBatDau']));
-        if (!empty($kyThi['ngayKetThuc']) && $kyThi['ngayKetThuc'] !== $kyThi['ngayBatDau']) {
-            $label .= '–' . date('d/m/Y', strtotime($kyThi['ngayKetThuc']));
-        }
-    }
-    return $label;
-};
+$formatKyThiLabel = static fn(array $kyThi): string => $examLabel($kyThi, true);
 if (!$dbError) {
     $dsKyThi      = $pdo->query("SELECT * FROM KY_THI ORDER BY CASE WHEN trangThai IN ('Đang xét tuyển', 'Đang diễn ra', 'Đang mở') THEN 0 ELSE 1 END, ngayBatDau DESC, maKyThi DESC")->fetchAll();
     $dsTruongTHPT = $pdo->query("SELECT * FROM TRUONG_THPT ORDER BY maTruongTHPT ASC")->fetchAll();

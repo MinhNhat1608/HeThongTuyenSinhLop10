@@ -60,6 +60,20 @@ $insideModuleFolder = (bool)preg_match('~/modules/module[1-5]/~', $scriptName);
 $baseUrl = $insideModuleFolder ? '../../' : ($insideModules ? '../' : '');
 $siteName = 'Tuyển Sinh 10';
 $examName = 'Kỳ thi tuyển sinh vào lớp 10';
+$examLabel = static function (array $exam, bool $includeCode = false): string {
+    $year = (int)($exam['namTuyenSinh'] ?? 0);
+    if ($year === 0 && !empty($exam['ngayBatDau'])) {
+        $year = (int)date('Y', strtotime((string)$exam['ngayBatDau']));
+    }
+    if ($year === 0 && !empty($exam['tenKyThi']) && preg_match('/20\d{2}/', (string)$exam['tenKyThi'], $match)) {
+        $year = (int)$match[0];
+    }
+    $label = $examName . ($year > 0 ? ' năm ' . $year : '');
+    if ($includeCode && !empty($exam['maKyThi'])) {
+        $label .= ' (' . (string)$exam['maKyThi'] . ')';
+    }
+    return $label;
+};
 $admissionYear = null;
 $activeExamId = null;
 try {
