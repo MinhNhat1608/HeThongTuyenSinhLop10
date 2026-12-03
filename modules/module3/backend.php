@@ -269,7 +269,7 @@ $db = null;
 try {
     $db = getDatabaseConnection();
     $kyThiList = m3Query($db, "
-        SELECT maKyThi, tenKyThi, trangThai, CONCAT(tenKyThi, ' (', trangThai, ')') AS tenHienThi
+        SELECT maKyThi, tenKyThi, trangThai, CONCAT(tenKyThi, ' (', maKyThi, ')') AS tenHienThi
         FROM KY_THI
         ORDER BY CASE WHEN trangThai IN ('Đang mở', 'Đang chuẩn bị', 'Đang diễn ra', 'Đang xét tuyển') THEN 0 ELSE 1 END,
                  ngayBatDau DESC, maKyThi DESC

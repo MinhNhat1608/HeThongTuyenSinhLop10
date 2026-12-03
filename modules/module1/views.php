@@ -663,6 +663,8 @@ $ucMeta = [
         $selectedTHCS = $hsData['selectedTHCS'];
         $selectedKyThi = $hsData['selectedKyThi'];
         $dsHoSoDaLap = $hsData['dsHoSoDaLap'];
+        $soHoSoDaDuyet = count(array_filter($dsHoSoDaLap, static fn(array $hs): bool => ($hs['trangThai'] ?? '') === 'Đã duyệt'));
+        $soHoSoChuaDuyet = count($dsHoSoDaLap) - $soHoSoDaDuyet;
     ?>
         <div class="m1-panel">
             <div class="m1-panel-head">
@@ -684,7 +686,7 @@ $ucMeta = [
                         <select name="maKyThi" class="m1-select" onchange="this.form.submit()">
                             <?php foreach ($dsKyThi as $kt): ?>
                                 <option value="<?= htmlspecialchars($kt['maKyThi']) ?>" <?= $kt['maKyThi'] === $selectedKyThi ? 'selected' : '' ?>>
-                                    <?= htmlspecialchars($kt['tenKyThi']) ?> (<?= htmlspecialchars($kt['maKyThi']) ?>)
+                                    <?= htmlspecialchars($examLabel($kt, true)) ?>
                                 </option>
                             <?php endforeach; ?>
                         </select>
@@ -704,6 +706,7 @@ $ucMeta = [
                             <input type="text" class="m1-input" value="<?= htmlspecialchars($tenThcs) ?>" readonly>
                         <?php else: ?>
                             <select name="maTruongTHCS" class="m1-select" onchange="this.form.submit()">
+                                <option value="" <?= $selectedTHCS === '' ? 'selected' : '' ?>>Tất cả trường THCS</option>
                                 <?php foreach ($dsTHCS as $th): ?>
                                     <option value="<?= htmlspecialchars($th['maTruongTHCS']) ?>" <?= $th['maTruongTHCS'] === $selectedTHCS ? 'selected' : '' ?>>
                                         <?= htmlspecialchars($th['tenTruong']) ?>
@@ -725,11 +728,16 @@ $ucMeta = [
                     <input type="hidden" name="uc" value="lap-ho-so">
                     <input type="hidden" name="maKyThi" value="<?= htmlspecialchars($selectedKyThi) ?>">
                     <input type="hidden" name="maTruongTHCS" value="<?= htmlspecialchars($selectedTHCS) ?>">
+                    <?php if ($selectedTHCS === ''): ?>
+                        <div style="flex-basis:100%;color:#92400e;">
+                            Chọn một trường THCS ở trên để lập hồ sơ; chế độ xem tất cả chỉ dùng để đối chiếu dữ liệu toàn kỳ.
+                        </div>
+                    <?php endif; ?>
                     <div class="m1-field" style="flex:1; min-width:260px;">
                         <label for="fileExcel">Chọn tệp Excel (.xlsx, dung lượng tối đa 5 MB)</label>
-                        <input type="file" id="fileExcel" name="fileExcel" accept=".xlsx" class="m1-input" style="padding:7px 10px;" required>
+                        <input type="file" id="fileExcel" name="fileExcel" accept=".xlsx" class="m1-input" style="padding:7px 10px;" required <?= $selectedTHCS === '' ? 'disabled' : '' ?>>
                     </div>
-                    <button type="submit" name="action" value="tai_len_excel" class="m1-btn m1-btn-primary">
+                    <button type="submit" name="action" value="tai_len_excel" class="m1-btn m1-btn-primary" <?= $selectedTHCS === '' ? 'disabled' : '' ?>>
                         &#8679; Tải lên
                     </button>
                     <button type="button" class="m1-btn m1-btn-secondary" onclick="document.getElementById('modalCancelHS').classList.add('open');">
@@ -889,7 +897,24 @@ $ucMeta = [
         <div class="m1-panel">
             <div class="m1-panel-head">
                 <h3>Hồ sơ dự thi đã lập (<?= count($dsHoSoDaLap) ?> hồ sơ)</h3>
+                <span style="color:#64748b;font-size:13px;">
+                    Phạm vi: <?php
+                    if ($selectedTHCS === '') {
+                        echo 'Tất cả trường THCS';
+                    } else {
+                        foreach ($dsTHCS as $th) {
+                            if ($th['maTruongTHCS'] === $selectedTHCS) {
+                                echo htmlspecialchars($th['tenTruong']);
+                                break;
+                            }
+                        }
+                    }
+                    ?> · <?= htmlspecialchars($selectedKyThi) ?>
+                </span>
             </div>
+            <p style="margin:-8px 0 14px;color:#64748b;font-size:13px;">
+                Đã duyệt: <strong><?= $soHoSoDaDuyet ?></strong> · Trạng thái khác: <strong><?= $soHoSoChuaDuyet ?></strong>
+            </p>
             <div class="m1-table-wrap">
                 <table class="m1-table">
                     <thead>

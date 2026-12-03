@@ -1351,7 +1351,7 @@ class CTRL_LapHoSoDuThi
         if (!$kt) {
             $kt = $this->db->query(
                 "SELECT * FROM KY_THI
-                 ORDER BY CASE WHEN trangThai IN ('Đang mở', 'Đang diễn ra', 'Đang xét tuyển') THEN 0 ELSE 1 END,
+                 ORDER BY CASE WHEN trangThai IN ('Đang chuẩn bị', 'Đang mở', 'Đang diễn ra', 'Đang xét tuyển') THEN 0 ELSE 1 END,
                           ngayBatDau DESC LIMIT 1"
             )->fetch();
         }
@@ -1361,16 +1361,16 @@ class CTRL_LapHoSoDuThi
             $stmtKh->execute([$kt['ngayBatDau']]);
             $kh = $stmtKh->fetch();
         }
-        if (!$kh) {
-            $kh = $this->db->query("SELECT * FROM KE_HOACH_TUYEN_SINH ORDER BY namTuyenSinh DESC, maKeHoach DESC LIMIT 1")->fetch();
-        }
-
-        $congMo = true;
+        // Chỉ dùng kế hoạch đúng năm của kỳ thi; không mượn trạng thái cổng của kỳ khác.
+        $congMo = false;
         if ($hasCol && $kh) {
             $congMo = ($kh['trangThaiCongHoSo'] === 'Đang mở');
         }
         if ($congMo && $kt) {
-            $congMo = in_array($kt['trangThai'], ['Đang mở', 'Đang diễn ra', 'Đang xét tuyển'], true);
+            // Kỳ ở giai đoạn chuẩn bị vẫn có thể nhận hồ sơ nếu Sở đã mở cổng trong kế hoạch.
+            $congMo = in_array($kt['trangThai'], ['Đang chuẩn bị', 'Đang mở', 'Đang diễn ra', 'Đang xét tuyển'], true);
+        } elseif (!$kt) {
+            $congMo = false;
         }
 
         return [
@@ -1388,7 +1388,8 @@ class CTRL_LapHoSoDuThi
         $cong = $this->layThongTinCongHoSo($maKyThi);
 
         $selectedKyThi = $maKyThi ?: ($cong['kyThi']['maKyThi'] ?? ($dsKyThi[0]['maKyThi'] ?? ''));
-        $selectedTHCS = $maTruongTHCS ?: ($dsTHCS[0]['maTruongTHCS'] ?? '');
+        // Bỏ lọc trường khi cán bộ Sở chưa chọn; cán bộ THCS vẫn truyền trường được gán.
+        $selectedTHCS = trim((string)($maTruongTHCS ?? ''));
 
         $dsHoSoDaLap = [];
         if ($selectedKyThi !== '') {
@@ -1397,15 +1398,27 @@ class CTRL_LapHoSoDuThi
                        ts.maThiSinh, ts.cccdMaDinhDanh, ts.hoTen, ts.ngaySinh, ts.gioiTinh, ts.maTruongTHCS,
                        thcs.tenTruong AS tenTruongTHCS,
                        nd.tenDangNhap,
-                       kq.namHoc, kq.diemHocTap, kq.xepLoai,
-                       dt.tenDoiTuong, dt.mucUuTien
+                       (SELECT kh.namHoc FROM KET_QUA_HOC_TAP kh
+                        WHERE kh.maThiSinh = ts.maThiSinh
+                        ORDER BY kh.namHoc DESC, kh.maKetQuaHocTap DESC LIMIT 1) AS namHoc,
+                       (SELECT kh.diemHocTap FROM KET_QUA_HOC_TAP kh
+                        WHERE kh.maThiSinh = ts.maThiSinh
+                        ORDER BY kh.namHoc DESC, kh.maKetQuaHocTap DESC LIMIT 1) AS diemHocTap,
+                       (SELECT kh.xepLoai FROM KET_QUA_HOC_TAP kh
+                        WHERE kh.maThiSinh = ts.maThiSinh
+                        ORDER BY kh.namHoc DESC, kh.maKetQuaHocTap DESC LIMIT 1) AS xepLoai,
+                       (SELECT GROUP_CONCAT(DISTINCT dt.tenDoiTuong ORDER BY dt.tenDoiTuong SEPARATOR ', ')
+                        FROM THI_SINH_UU_TIEN tsut
+                        JOIN DOI_TUONG_UU_TIEN dt ON dt.maDoiTuong = tsut.maDoiTuong
+                        WHERE tsut.maThiSinh = ts.maThiSinh) AS tenDoiTuong,
+                       (SELECT MAX(dt.mucUuTien)
+                        FROM THI_SINH_UU_TIEN tsut
+                        JOIN DOI_TUONG_UU_TIEN dt ON dt.maDoiTuong = tsut.maDoiTuong
+                        WHERE tsut.maThiSinh = ts.maThiSinh) AS mucUuTien
                 FROM HO_SO_DU_THI hs
                 JOIN THI_SINH ts ON ts.maThiSinh = hs.maThiSinh
                 LEFT JOIN TRUONG_THCS thcs ON thcs.maTruongTHCS = ts.maTruongTHCS
                 LEFT JOIN NGUOI_DUNG nd ON nd.maNguoiDung = ts.maNguoiDung
-                LEFT JOIN KET_QUA_HOC_TAP kq ON kq.maThiSinh = ts.maThiSinh
-                LEFT JOIN THI_SINH_UU_TIEN tsut ON tsut.maThiSinh = ts.maThiSinh
-                LEFT JOIN DOI_TUONG_UU_TIEN dt ON dt.maDoiTuong = tsut.maDoiTuong
                 WHERE hs.maKyThi = ?
             ";
             $params = [$selectedKyThi];
@@ -1780,16 +1793,20 @@ class CTRL_DangKyNguyenVong
             $stmtKh->execute([$kt['ngayBatDau']]);
             $kh = $stmtKh->fetch();
         }
-        if (!$kh) {
-            $kh = $this->db->query("SELECT * FROM KE_HOACH_TUYEN_SINH ORDER BY namTuyenSinh DESC, maKeHoach DESC LIMIT 1")->fetch();
-        }
-
-        $congMo = true;
+        // Không lấy trạng thái của kế hoạch năm khác nếu kỳ thi chưa có kế hoạch tương ứng.
+        $congMo = false;
         $lyDoDong = '';
         $hanChot = null;
 
-        if ($hasStatusCol && $kh && $kh['trangThaiCongNguyenVong'] !== 'Đang mở') {
-            $congMo = false;
+        if (!$kt) {
+            $lyDoDong = 'Chưa có kỳ thi tuyển sinh được cấu hình.';
+        } elseif (!$kh) {
+            $lyDoDong = 'Chưa có kế hoạch tuyển sinh cho năm của kỳ thi này.';
+        } elseif (!$hasStatusCol) {
+            $lyDoDong = 'Cơ sở dữ liệu chưa có cấu hình trạng thái cổng đăng ký nguyện vọng.';
+        } elseif ($kh['trangThaiCongNguyenVong'] === 'Đang mở') {
+            $congMo = true;
+        } else {
             $lyDoDong = 'Cổng đăng ký/điều chỉnh nguyện vọng hiện đang đóng.';
         }
         if ($congMo && $hasDeadlineCol && $kh && !empty($kh['hanChotNguyenVong'])) {
@@ -1799,7 +1816,7 @@ class CTRL_DangKyNguyenVong
                 $lyDoDong = 'Đã hết thời hạn đăng ký/điều chỉnh nguyện vọng (' . date('d/m/Y H:i', strtotime($hanChot)) . ').';
             }
         }
-        if ($congMo && $kt && !in_array($kt['trangThai'], ['Đang mở', 'Đang diễn ra', 'Đang xét tuyển'], true)) {
+        if ($congMo && $kt && !in_array($kt['trangThai'], ['Đang chuẩn bị', 'Đang mở', 'Đang diễn ra', 'Đang xét tuyển'], true)) {
             $congMo = false;
             $lyDoDong = 'Kỳ thi hiện không trong thời gian mở đăng ký nguyện vọng.';
         }
