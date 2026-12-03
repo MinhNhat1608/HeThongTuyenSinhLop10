@@ -44,12 +44,9 @@ $showConfirmPheDuyetModal = false;
 $dsKyThi      = [];
 $dsTruongTHPT = [];
 $formatKyThiLabel = static function (array $kyThi): string {
-    $label = 'Kỳ thi tuyển sinh vào lớp 10';
-    if (!empty($kyThi['ngayBatDau'])) {
-        $label .= ' · ' . date('d/m/Y', strtotime($kyThi['ngayBatDau']));
-        if (!empty($kyThi['ngayKetThuc']) && $kyThi['ngayKetThuc'] !== $kyThi['ngayBatDau']) {
-            $label .= '–' . date('d/m/Y', strtotime($kyThi['ngayKetThuc']));
-        }
+    $label = (string)($kyThi['tenKyThi'] ?? 'Kỳ thi tuyển sinh vào lớp 10');
+    if (!empty($kyThi['trangThai'])) {
+        $label .= ' (' . $kyThi['trangThai'] . ')';
     }
     return $label;
 };
@@ -62,9 +59,14 @@ $selectedKyThi  = $_REQUEST['maKyThi'] ?? ($activeExamId ?? ($dsKyThi[0]['maKyTh
 if ($dsKyThi && !in_array($selectedKyThi, array_column($dsKyThi, 'maKyThi'), true)) {
     $selectedKyThi = $dsKyThi[0]['maKyThi'];
 }
-if ($uc === 'bao-cao' && !isset($_REQUEST['maKyThi']) && !$dbError) {
-    $stmtKyThiCoKetQua = $pdo->query("SELECT hs.maKyThi FROM KET_QUA_XET_TUYEN kq JOIN HO_SO_DU_THI hs ON hs.maHoSo=kq.maHoSo JOIN KY_THI kt ON kt.maKyThi=hs.maKyThi WHERE kq.trangThai='Đã phê duyệt' ORDER BY kt.ngayBatDau DESC LIMIT 1");
-    $selectedKyThi = $stmtKyThiCoKetQua->fetchColumn() ?: $selectedKyThi;
+if (!isset($_REQUEST['maKyThi']) && !$dbError) {
+    if ($uc === 'phe-duyet') {
+        $stmtKyThiXetTuyen = $pdo->query("SELECT maKyThi FROM KY_THI ORDER BY CASE WHEN trangThai = 'Đang xét tuyển' THEN 0 WHEN trangThai IN ('Đang diễn ra', 'Đang mở') THEN 1 ELSE 2 END, ngayBatDau DESC LIMIT 1");
+        $selectedKyThi = $stmtKyThiXetTuyen->fetchColumn() ?: $selectedKyThi;
+    } elseif (in_array($uc, ['bao-cao', 'tiep-nhan', 'nhap-hoc'], true)) {
+        $stmtKyThiCoKetQua = $pdo->query("SELECT hs.maKyThi FROM KET_QUA_XET_TUYEN kq JOIN HO_SO_DU_THI hs ON hs.maHoSo=kq.maHoSo JOIN KY_THI kt ON kt.maKyThi=hs.maKyThi WHERE kq.trangThai='Đã phê duyệt' ORDER BY kt.ngayBatDau DESC LIMIT 1");
+        $selectedKyThi = $stmtKyThiCoKetQua->fetchColumn() ?: $selectedKyThi;
+    }
 }
 $selectedTruong = $_REQUEST['maTruongTHPT'] ?? ($dsTruongTHPT[0]['maTruongTHPT'] ?? 'THPT01');
 if ($currentRole === 'VT_THPT') {

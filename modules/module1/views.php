@@ -168,7 +168,7 @@ if (!$dbError && $_SERVER['REQUEST_METHOD'] === 'POST') {
                 $hsPreview = null;
                 $flashWarning = 'Đã hủy bỏ thao tác lập hồ sơ từ tệp Excel.';
             } elseif ($action === 'tai_len_excel') {
-                $cong = $ctrlLapHoSo->layThongTinCongHoSo();
+                $cong = $ctrlLapHoSo->layThongTinCongHoSo($selectedKyThi);
                 if (!$cong['congMo']) {
                     throw new RuntimeException('Cổng tiếp nhận hồ sơ dự thi trực tuyến của Sở GD&ĐT hiện đang đóng.');
                 }

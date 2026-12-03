@@ -46,20 +46,29 @@ require __DIR__ . '/../../includes/header.php';
 .m3-row{display:flex;gap:14px;flex-wrap:wrap}
 .m3-msg{padding:12px 14px;border-radius:8px;margin-bottom:12px}
 .m3-err{background:#fff1f2;color:#9f1239}.m3-ok{background:#ecfdf3;color:#166534}
+.m3-nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.m3-nav a{padding:8px 14px;border-radius:9px;text-decoration:none;font-size:13.5px;font-weight:600;background:#fff;border:1px solid var(--border);color:#334155}
+.m3-nav a.active{background:var(--blue);border-color:var(--blue);color:#fff}
 </style>
 <div class="page-heading"><div>
 <h1><?= $h($titles['?tab=' . $view]) ?></h1>
 <p><a href="?">← Công tác chấm thi</a></p>
 </div></div>
+<nav class="m3-nav" aria-label="Chức năng Module 3">
+    <a href="?<?= $h(http_build_query(['tab' => 'phach', 'maKyThi' => $maKyThi])) ?>" class="<?= $view === 'phach' ? 'active' : '' ?>">🔐 Phách &amp; Mã bì</a>
+    <a href="?<?= $h(http_build_query(['tab' => 'nhansu', 'maKyThi' => $maKyThi])) ?>" class="<?= $view === 'nhansu' ? 'active' : '' ?>">👨‍💼 Nhân sự chấm thi</a>
+    <a href="?<?= $h(http_build_query(['tab' => 'phancong', 'maKyThi' => $maKyThi])) ?>" class="<?= $view === 'phancong' ? 'active' : '' ?>">📝 Phân công chấm thi</a>
+</nav>
 <?php
 if ($success !== '') echo '<div class="m3-msg m3-ok">' . $h($success) . '</div>';
 foreach ($errors as $err) echo '<div class="m3-msg m3-err">' . $h($err) . '</div>';
 
 if ($view === 'phach') {
-    $filters = ['tab' => 'phach', 'diem_thi' => $diaDiem, 'mon_thi' => $monPhach, 'phong_thi' => $phong];
+    $filters = ['tab' => 'phach', 'maKyThi' => $maKyThi, 'diem_thi' => $diaDiem, 'mon_thi' => $monPhach, 'phong_thi' => $phong];
     echo '<div class="m3-box"><form method="get" class="m3-row"><input type="hidden" name="tab" value="phach">';
-    echo $select('diem_thi', $diemThiList, 'maDiaDiem', 'tenDiaDiem', $diaDiem, '-- Chọn điểm thi --', 'onchange="this.form.submit()"');
-    echo $select('mon_thi', $monList, 'maMon', 'tenMon', $monPhach, '-- Chọn môn thi --', 'onchange="this.form.submit()"');
+    echo $select('maKyThi', $kyThiList, 'maKyThi', 'tenHienThi', $maKyThi, '-- Chọn kỳ thi --', 'onchange="this.form.diem_thi.value=\'\';this.form.mon_thi.value=\'\';this.form.phong_thi.value=\'\';this.form.submit()"');
+    echo $select('diem_thi', $diemThiList, 'maDiaDiem', 'tenDiaDiem', $diaDiem, '-- Chọn điểm thi --', 'onchange="this.form.mon_thi.value=\'\';this.form.phong_thi.value=\'\';this.form.submit()"');
+    echo $select('mon_thi', $monList, 'maMon', 'tenMon', $monPhach, '-- Chọn môn thi --', 'onchange="this.form.phong_thi.value=\'\';this.form.submit()"');
     echo $select('phong_thi', $phongList, 'maPhong', 'tenPhong', $phong, '-- Chọn phòng thi --', 'onchange="this.form.submit()"');
     echo '</form></div>';
 
@@ -145,8 +154,13 @@ if ($view === 'phach') {
     }
     echo '</tbody></table></div></div>';
 } else {
-    echo '<div class="m3-box"><form method="post" class="m3-row">' . $hidden(['tab' => 'phancong', 'action' => 'auto_assign']);
-    echo $select('mon_pc', $monList, 'maMon', 'tenMon', $monPc, '-- Chọn môn thi --', 'required');
+    echo '<div class="m3-box">';
+    echo '<form method="get" class="m3-row" style="margin-bottom:12px"><input type="hidden" name="tab" value="phancong">';
+    echo $select('maKyThi', $kyThiList, 'maKyThi', 'tenHienThi', $maKyThi, '-- Chọn kỳ thi --', 'onchange="this.form.submit()"');
+    echo $select('mon_pc', $monList, 'maMon', 'tenMon', $monPc, '-- Tất cả môn thi --', 'onchange="this.form.submit()"');
+    echo '</form>';
+    echo '<form method="post" class="m3-row">' . $hidden(['tab' => 'phancong', 'maKyThi' => $maKyThi, 'action' => 'auto_assign']);
+    echo $select('mon_pc', $monList, 'maMon', 'tenMon', $monPc, '-- Chọn môn thi để phân công --', 'required');
     echo '<button class="m3-btn" style="margin-top:0">Tự động phân công CBCT</button></form></div>';
 
     if ($draft) {
@@ -156,12 +170,12 @@ if ($view === 'phach') {
             $d['cb1']['maCBCT'] . ' - ' . $d['cb1']['hoTen'],
             $d['cb2']['maCBCT'] . ' - ' . $d['cb2']['hoTen'],
         ], $draft));
-        echo '<form method="post" style="display:inline">' . $hidden(['tab' => 'phancong', 'action' => 'confirm_assign', 'mon_pc' => $monPc, 'draft_hash' => sha1(json_encode($draft))]);
-        echo '<button class="m3-btn">Xác nhận phân công</button></form> <a class="m3-btn gray" href="?tab=phancong">Hủy</a></div>';
+        echo '<form method="post" style="display:inline">' . $hidden(['tab' => 'phancong', 'maKyThi' => $maKyThi, 'action' => 'confirm_assign', 'mon_pc' => $monPc, 'draft_hash' => sha1(json_encode($draft))]);
+        echo '<button class="m3-btn">Xác nhận phân công</button></form> <a class="m3-btn gray" href="?' . $h(http_build_query(['tab' => 'phancong', 'maKyThi' => $maKyThi, 'mon_pc' => $monPc])) . '">Hủy</a></div>';
     }
 
     echo '<div class="m3-box"><h3>Túi bài thi</h3>';
-    $table(['Môn thi', 'Túi bài', 'Phòng thi', 'Số bài'], array_map(static fn($t) => [$t['tenMon'], $t['maTuiBaiThi'], $t['tenPhong'], $t['soBai']], $tuiList));
+    $table(['Môn thi', 'Túi bài', 'Điểm / Phòng thi', 'Số bài', 'Trạng thái phân công'], array_map(static fn($t) => [$t['tenMon'], $t['maTuiBaiThi'], $t['tenPhong'], $t['soBai'], $t['trangThaiPC']], $tuiList));
     echo '</div><div class="m3-box"><h3>Cán bộ chấm thi khả dụng (' . count($cbList) . ')</h3>';
     $table(['Mã CBCT', 'Họ tên', 'Đơn vị', 'Môn thi', 'Trình độ'], array_map(static fn($c) => [$c['maCBCT'], $c['hoTen'], $c['donVi'], $c['tenMon'], $c['trinhDo']], $cbList));
     echo '</div><div class="m3-box"><h3>Phân công đã ghi nhận</h3>';

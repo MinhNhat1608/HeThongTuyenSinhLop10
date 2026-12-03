@@ -1339,6 +1339,33 @@ class XL_PhanBoThiSinh
                 'INSERT INTO PHAN_BO_THI_SINH (maPhanBo, maHoSo, maPhong, soBaoDanh, trangThai) VALUES (?, ?, ?, ?, ?)'
             );
 
+            // Lấy danh sách môn thi của kỳ thi từ CA_THI (mặc định 3 môn chuẩn nếu chưa xếp ca thi)
+            $stmtMons = $this->db->prepare(
+                'SELECT DISTINCT maMon FROM CA_THI WHERE maKyThi = ? AND maMon IS NOT NULL ORDER BY maMon'
+            );
+            $stmtMons->execute([$maKyThi]);
+            $examSubjects = $stmtMons->fetchAll(PDO::FETCH_COLUMN);
+            if (empty($examSubjects)) {
+                $examSubjects = ['MON_TOAN', 'MON_VAN', 'MON_ANH'];
+            }
+
+            $stmtFindTui = $this->db->prepare("
+                SELECT t.maTuiBaiThi
+                FROM TUI_BAI_THI t
+                LEFT JOIN BAI_THI bt ON bt.maTuiBaiThi = t.maTuiBaiThi
+                LEFT JOIN PHAN_BO_THI_SINH pb ON pb.maPhanBo = bt.maPhanBo
+                LEFT JOIN HO_SO_DU_THI hs ON hs.maHoSo = pb.maHoSo
+                WHERE t.maPhong = ? AND t.maMon = ? AND COALESCE(t.maKyThi, hs.maKyThi) = ?
+                LIMIT 1
+            ");
+            $stmtInsTui = $this->db->prepare(
+                "INSERT INTO TUI_BAI_THI (maTuiBaiThi, maKyThi, maMon, maPhong, maBi, trangThai) VALUES (?, ?, ?, ?, '', 'Chờ chấm')"
+            );
+            $stmtInsBai = $this->db->prepare(
+                "INSERT INTO BAI_THI (maBaiThi, maPhanBo, maMon, maTuiBaiThi, maPhach, trangThai) VALUES (?, ?, ?, ?, NULL, 'Chờ làm phách')"
+            );
+
+            $tuiCache = [];
             $count = 0;
             foreach ($danhSachPhanBo as $row) {
                 $stmtCheckHS->execute([$row['maHoSo']]);
@@ -1357,6 +1384,24 @@ class XL_PhanBoThiSinh
 
                 $maPB = generateModule2Id('PB', 10);
                 $stmtIns->execute([$maPB, $row['maHoSo'], $row['maPhong'], $row['soBaoDanh'], 'Đã phân bổ']);
+
+                // Tự động tạo túi bài thi & bài thi để đồng bộ ngay sang Module 3 và Module 4
+                foreach ($examSubjects as $maMon) {
+                    $cacheKey = $row['maPhong'] . '|' . $maMon;
+                    if (!isset($tuiCache[$cacheKey])) {
+                        $stmtFindTui->execute([$row['maPhong'], $maMon, $maKyThi]);
+                        $existingTui = $stmtFindTui->fetchColumn();
+                        if ($existingTui) {
+                            $tuiCache[$cacheKey] = (string)$existingTui;
+                        } else {
+                            $newTui = generateModule2Id('TUI', 12);
+                            $stmtInsTui->execute([$newTui, $maKyThi, $maMon, $row['maPhong']]);
+                            $tuiCache[$cacheKey] = $newTui;
+                        }
+                    }
+                    $maBaiThi = generateModule2Id('BT', 12);
+                    $stmtInsBai->execute([$maBaiThi, $maPB, $maMon, $tuiCache[$cacheKey]]);
+                }
                 $count++;
             }
 

@@ -1218,6 +1218,20 @@ class CTRL_PhanBoChiTieu
                 throw new RuntimeException('Tất cả trường THPT trong kế hoạch này đã được phê duyệt và khóa dữ liệu.');
             }
 
+            // Đồng bộ trạng thái kế hoạch tuyển sinh sang 'Đã ban hành' khi tất cả trường đã được phê duyệt chỉ tiêu
+            $stmtTotalSchools = $this->db->query("SELECT COUNT(*) FROM TRUONG_THPT");
+            $totalSchools = (int)$stmtTotalSchools->fetchColumn();
+            $stmtApprovedSchools = $this->db->prepare(
+                "SELECT COUNT(DISTINCT maTruongTHPT) FROM CHI_TIEU_TUYEN_SINH
+                 WHERE maKeHoach = ? AND trangThaiPheDuyet = 'Đã phê duyệt'"
+            );
+            $stmtApprovedSchools->execute([$maKeHoach]);
+            if ($totalSchools > 0 && (int)$stmtApprovedSchools->fetchColumn() >= $totalSchools) {
+                $this->db->prepare(
+                    "UPDATE KE_HOACH_TUYEN_SINH SET trangThai = 'Đã ban hành' WHERE maKeHoach = ? AND trangThai = 'Dự kiến'"
+                )->execute([$maKeHoach]);
+            }
+
             $this->nhatKyEntity->capNhatNhatKy(
                 null,
                 $maCanBo,
@@ -1269,20 +1283,37 @@ class CTRL_LapHoSoDuThi
         $this->nhatKyEntity = new M1_NhatKyHeThong($db);
     }
 
-    public function layThongTinCongHoSo(): array
+    public function layThongTinCongHoSo(?string $maKyThi = null): array
     {
         $hasCol = m1ColumnExists($this->db, 'KE_HOACH_TUYEN_SINH', 'trangThaiCongHoSo');
-        $kh = $this->db->query("SELECT * FROM KE_HOACH_TUYEN_SINH ORDER BY namTuyenSinh DESC, maKeHoach DESC LIMIT 1")->fetch();
-        $kt = $this->db->query(
-            "SELECT * FROM KY_THI
-             ORDER BY CASE WHEN trangThai IN ('Đang xét tuyển', 'Đang diễn ra', 'Đang mở') THEN 0 ELSE 1 END,
-                      ngayBatDau DESC LIMIT 1"
-        )->fetch();
+        $kt = null;
+        if ($maKyThi) {
+            $stmtKt = $this->db->prepare("SELECT * FROM KY_THI WHERE maKyThi = ? LIMIT 1");
+            $stmtKt->execute([$maKyThi]);
+            $kt = $stmtKt->fetch();
+        }
+        if (!$kt) {
+            $kt = $this->db->query(
+                "SELECT * FROM KY_THI
+                 ORDER BY CASE WHEN trangThai IN ('Đang mở', 'Đang diễn ra', 'Đang xét tuyển') THEN 0 ELSE 1 END,
+                          ngayBatDau DESC LIMIT 1"
+            )->fetch();
+        }
+        $kh = null;
+        if ($kt && !empty($kt['ngayBatDau'])) {
+            $stmtKh = $this->db->prepare("SELECT * FROM KE_HOACH_TUYEN_SINH WHERE namTuyenSinh = YEAR(?) LIMIT 1");
+            $stmtKh->execute([$kt['ngayBatDau']]);
+            $kh = $stmtKh->fetch();
+        }
+        if (!$kh) {
+            $kh = $this->db->query("SELECT * FROM KE_HOACH_TUYEN_SINH ORDER BY namTuyenSinh DESC, maKeHoach DESC LIMIT 1")->fetch();
+        }
 
         $congMo = true;
         if ($hasCol && $kh) {
             $congMo = ($kh['trangThaiCongHoSo'] === 'Đang mở');
-        } elseif ($kt) {
+        }
+        if ($congMo && $kt) {
             $congMo = in_array($kt['trangThai'], ['Đang mở', 'Đang diễn ra', 'Đang xét tuyển'], true);
         }
 
@@ -1298,7 +1329,7 @@ class CTRL_LapHoSoDuThi
         $dsTHCS = $this->db->query("SELECT * FROM TRUONG_THCS ORDER BY tenTruong ASC")->fetchAll();
         $dsKyThi = $this->db->query("SELECT * FROM KY_THI ORDER BY ngayBatDau DESC, maKyThi DESC")->fetchAll();
         $dsUuTien = $this->uuTienEntity->layDoiTuongUuTien();
-        $cong = $this->layThongTinCongHoSo();
+        $cong = $this->layThongTinCongHoSo($maKyThi);
 
         $selectedKyThi = $maKyThi ?: ($cong['kyThi']['maKyThi'] ?? ($dsKyThi[0]['maKyThi'] ?? ''));
         $selectedTHCS = $maTruongTHCS ?: ($dsTHCS[0]['maTruongTHCS'] ?? '');
@@ -1504,9 +1535,9 @@ class CTRL_LapHoSoDuThi
 
     public function taoHoSoDuThi(array $rows, string $maTruongTHCS, string $maKyThi, string $maCanBo): array
     {
-        $cong = $this->layThongTinCongHoSo();
+        $cong = $this->layThongTinCongHoSo($maKyThi);
         if (!$cong['congMo']) {
-            throw new RuntimeException('Cổng tiếp nhận hồ sơ dự thi trực tuyến của Sở GD&ĐT hiện đang đóng.');
+            throw new RuntimeException('Cổng tiếp nhận hồ sơ dự thi trực tuyến của Sở GD&ĐT hiện đang đóng cho kỳ thi này.');
         }
 
         if ($maTruongTHCS === '' || $maKyThi === '') {
@@ -1673,7 +1704,6 @@ class CTRL_DangKyNguyenVong
         $hasStatusCol = m1ColumnExists($this->db, 'KE_HOACH_TUYEN_SINH', 'trangThaiCongNguyenVong');
         $hasDeadlineCol = m1ColumnExists($this->db, 'KE_HOACH_TUYEN_SINH', 'hanChotNguyenVong');
 
-        $kh = $this->db->query("SELECT * FROM KE_HOACH_TUYEN_SINH ORDER BY namTuyenSinh DESC, maKeHoach DESC LIMIT 1")->fetch();
         $kt = null;
         if ($maKyThi) {
             $stmt = $this->db->prepare("SELECT * FROM KY_THI WHERE maKyThi = ? LIMIT 1");
@@ -1683,9 +1713,19 @@ class CTRL_DangKyNguyenVong
         if (!$kt) {
             $kt = $this->db->query(
                 "SELECT * FROM KY_THI
-                 ORDER BY CASE WHEN trangThai IN ('Đang xét tuyển', 'Đang diễn ra', 'Đang mở') THEN 0 ELSE 1 END,
+                 ORDER BY CASE WHEN trangThai IN ('Đang mở', 'Đang diễn ra', 'Đang xét tuyển') THEN 0 ELSE 1 END,
                           ngayBatDau DESC LIMIT 1"
             )->fetch();
+        }
+
+        $kh = null;
+        if ($kt && !empty($kt['ngayBatDau'])) {
+            $stmtKh = $this->db->prepare("SELECT * FROM KE_HOACH_TUYEN_SINH WHERE namTuyenSinh = YEAR(?) LIMIT 1");
+            $stmtKh->execute([$kt['ngayBatDau']]);
+            $kh = $stmtKh->fetch();
+        }
+        if (!$kh) {
+            $kh = $this->db->query("SELECT * FROM KE_HOACH_TUYEN_SINH ORDER BY namTuyenSinh DESC, maKeHoach DESC LIMIT 1")->fetch();
         }
 
         $congMo = true;
@@ -1739,10 +1779,23 @@ class CTRL_DangKyNguyenVong
 
     public function yeuCauDangKyNguyenVong(string $maNguoiDung, ?string $maKyThi = null): array
     {
+        $thiSinh = $this->thiSinhEntity->layTheoNguoiDung($maNguoiDung);
+        if (($maKyThi === null || $maKyThi === '') && $thiSinh) {
+            $stmtLatest = $this->db->prepare(
+                "SELECT hs.maKyThi FROM HO_SO_DU_THI hs
+                 JOIN KY_THI kt ON kt.maKyThi = hs.maKyThi
+                 WHERE hs.maThiSinh = ?
+                 ORDER BY kt.ngayBatDau DESC, hs.maHoSo DESC LIMIT 1"
+            );
+            $stmtLatest->execute([$thiSinh['maThiSinh']]);
+            $foundKyThi = $stmtLatest->fetchColumn();
+            if ($foundKyThi) {
+                $maKyThi = (string)$foundKyThi;
+            }
+        }
         $cong = $this->kiemTraCongNguyenVong($maKyThi);
         $activeKyThi = $cong['kyThi']['maKyThi'] ?? $maKyThi;
 
-        $thiSinh = $this->thiSinhEntity->layTheoNguoiDung($maNguoiDung);
         $hoSo = ($thiSinh && $activeKyThi)
             ? $this->hoSoEntity->layTheoThiSinhVaKyThi($thiSinh['maThiSinh'], $activeKyThi)
             : null;
@@ -1905,7 +1958,10 @@ class CTRL_DangKyNguyenVong
         array $danhSachNV,
         string $maNguoiDung
     ): string {
-        $cong = $this->kiemTraCongNguyenVong();
+        $stmtHsKt = $this->db->prepare("SELECT maKyThi FROM HO_SO_DU_THI WHERE maHoSo = ? LIMIT 1");
+        $stmtHsKt->execute([$maHoSo]);
+        $maKyThiHoSo = $stmtHsKt->fetchColumn() ?: null;
+        $cong = $this->kiemTraCongNguyenVong($maKyThiHoSo ? (string)$maKyThiHoSo : null);
         if (!$cong['congMo']) {
             throw new RuntimeException($cong['lyDoDong'] ?: 'Cổng đăng ký nguyện vọng đang đóng.');
         }
@@ -1996,15 +2052,27 @@ class CTRL_CapNhatNguyenVong
 
     public function layDanhSachNguyenVong(string $maNguoiDungOrThiSinh, ?string $maKyThi = null): array
     {
-        $cong = $this->yeuCauKiemTraThoiHan($maKyThi);
-        $activeKyThi = $cong['kyThi']['maKyThi'] ?? $maKyThi;
-
         $thiSinh = $this->thiSinhEntity->layTheoNguoiDung($maNguoiDungOrThiSinh);
         if (!$thiSinh) {
             $stmt = $this->db->prepare("SELECT * FROM THI_SINH WHERE maThiSinh = ? LIMIT 1");
             $stmt->execute([$maNguoiDungOrThiSinh]);
             $thiSinh = $stmt->fetch() ?: null;
         }
+        if (($maKyThi === null || $maKyThi === '') && $thiSinh) {
+            $stmtLatest = $this->db->prepare(
+                "SELECT hs.maKyThi FROM HO_SO_DU_THI hs
+                 JOIN KY_THI kt ON kt.maKyThi = hs.maKyThi
+                 WHERE hs.maThiSinh = ?
+                 ORDER BY kt.ngayBatDau DESC, hs.maHoSo DESC LIMIT 1"
+            );
+            $stmtLatest->execute([$thiSinh['maThiSinh']]);
+            $foundKyThi = $stmtLatest->fetchColumn();
+            if ($foundKyThi) {
+                $maKyThi = (string)$foundKyThi;
+            }
+        }
+        $cong = $this->yeuCauKiemTraThoiHan($maKyThi);
+        $activeKyThi = $cong['kyThi']['maKyThi'] ?? $maKyThi;
 
         $hoSo = ($thiSinh && $activeKyThi)
             ? $this->hoSoEntity->layTheoThiSinhVaKyThi($thiSinh['maThiSinh'], $activeKyThi)
