@@ -25,6 +25,9 @@ require __DIR__ . '/../includes/header.php';
 <p>
 <?= htmlspecialchars($feature['desc'] ?? '') ?>
 </p>
+<?php if (!empty($feature['accessNote'])): ?>
+<small style="display:block;margin-top:8px;color:<?= !empty($feature['accessGranted']) ? '#15803d' : '#b45309' ?>;font-size:12px"><?= htmlspecialchars($feature['accessNote']) ?></small>
+<?php endif; ?>
 <span class="feature-action"><?= htmlspecialchars($feature['action'] ?? 'Mở chức năng') ?> →</span>
 </a>
 <?php endforeach; ?>

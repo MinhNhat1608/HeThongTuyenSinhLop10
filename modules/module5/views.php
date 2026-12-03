@@ -28,12 +28,53 @@ if (!in_array($uc, $validUcs, true)) {
     header('Location: ' . $baseUrl . 'modules/module5/index.php');
     exit;
 }
-$roleUcs = $currentRole === 'VT_SO'
-    ? $validUcs
-    : ['tiep-nhan', 'nhap-hoc'];
-if (!in_array($uc, $roleUcs, true)) {
+$module5PermissionByUc = [
+    'tiep-nhan' => 'Q_TN_DSTT',
+    'nhap-hoc' => 'Q_XN_NH',
+    'phe-duyet' => 'Q_PD_KQTS',
+    'bao-cao' => 'Q_BC_TK',
+];
+$module5PermissionByAction = [
+    'tai_ds_trung_tuyen' => 'Q_TN_DSTT',
+    'xac_nhan_tiep_nhan' => 'Q_TN_DSTT',
+    'cap_nhat_ho_so_thieu' => 'Q_XN_NH',
+    'xac_nhan_nhap_hoc' => 'Q_XN_NH',
+    'tao_kq_du_kien' => 'Q_PD_KQTS',
+    'mo_xac_nhan_phe_duyet' => 'Q_PD_KQTS',
+    'xac_nhan_phe_duyet' => 'Q_PD_KQTS',
+    'tai_bao_cao_csv' => 'Q_BC_TK',
+];
+$module5Permissions = [];
+if (!$dbError) {
+    try {
+        $permissionStmt = $pdo->prepare('SELECT maQuyen FROM VAI_TRO_QUYEN WHERE maVaiTro = ?');
+        $permissionStmt->execute([$currentRole]);
+        $module5Permissions = $permissionStmt->fetchAll(PDO::FETCH_COLUMN);
+    } catch (Throwable $e) {
+        $dbError = 'Không thể đọc quyền Module 5 từ bảng VAI_TRO_QUYEN. Hãy kiểm tra schema chung của hệ thống.';
+    }
+}
+$hasModule5Permission = static fn(string $permission): bool => in_array($permission, $module5Permissions, true);
+
+if (!$dbError && !$hasModule5Permission($module5PermissionByUc[$uc])) {
     http_response_code(403);
-    exit('Chức năng này chỉ dành cho vai trò khác. Quay lại danh sách chức năng của bạn.');
+    $pageTitle = [
+        'tiep-nhan' => 'Tiếp nhận danh sách trúng tuyển',
+        'nhap-hoc' => 'Xác nhận nhập học',
+        'phe-duyet' => 'Phê duyệt kết quả tuyển sinh',
+        'bao-cao' => 'Xuất báo cáo thống kê',
+    ][$uc];
+    require __DIR__ . '/../../includes/header.php';
+    ?>
+    <div class="panel" style="max-width:720px;margin:32px auto;border-top:4px solid #dc2626;background:#fff">
+        <div style="font-size:32px;margin-bottom:8px" aria-hidden="true">🔒</div>
+        <h1 style="margin:0 0 8px;color:#0f172a;font-size:22px">Bạn không có quyền truy cập</h1>
+        <p style="margin:0 0 18px;color:#475569">Tài khoản hiện tại chưa được cấp quyền <strong><?= htmlspecialchars($pageTitle) ?></strong>. Vui lòng liên hệ quản trị viên để được cấp quyền phù hợp.</p>
+        <a href="<?= htmlspecialchars($baseUrl) ?>modules/module5/index.php" style="display:inline-flex;align-items:center;padding:10px 16px;border-radius:8px;background:#2563eb;color:#fff;text-decoration:none;font-weight:600">Quay lại danh sách chức năng</a>
+    </div>
+    <?php
+    require __DIR__ . '/../../includes/footer.php';
+    exit;
 }
 
 $flashSuccess = null;
@@ -78,55 +119,39 @@ if (!$dbError) {
             if (!hash_equals($_SESSION['csrf'] ?? '', $_POST['csrf'] ?? '')) {
                 throw new RuntimeException('Phiên thao tác không hợp lệ. Vui lòng tải lại trang và thử lại.');
             }
+            $requiredActionPermission = $module5PermissionByAction[$action] ?? null;
+            if ($requiredActionPermission !== null && !$hasModule5Permission($requiredActionPermission)) {
+                throw new RuntimeException('Bạn không có quyền thực hiện thao tác này. Vui lòng liên hệ quản trị viên để được cấp quyền.');
+            }
             if ($action === 'tai_ds_trung_tuyen') {
-                if (!in_array($currentRole, ['VT_SO', 'VT_THPT'], true)) throw new RuntimeException('Tài khoản không được phép tải danh sách trúng tuyển.');
                 $ctrlTiepNhan->taoTepDanhSach($selectedTruong, $selectedKyThi);
             } elseif ($action === 'tai_bao_cao_csv') {
-                if ($currentRole !== 'VT_SO') throw new RuntimeException('Chỉ cán bộ Sở GD&ĐT được xuất báo cáo thống kê.');
                 $loaiBC = $_POST['loaiBaoCao'] ?? 'BC_TRUNG_TUYEN_TRUONG';
                 $truongLoc = $_POST['truongLoc'] ?? '';
                 $ctrlBaoCao->taiBaoCaoCSV($loaiBC, $selectedKyThi, $truongLoc, $currentUserId);
             } elseif ($action === 'tao_kq_du_kien') {
-                if ($currentRole !== 'VT_SO') {
-                    throw new RuntimeException("Chỉ Cán bộ Sở GD&ĐT mới có quyền tạo kết quả xét tuyển.");
-                }
                 $ctrlPheDuyet->taoKetQuaXetTuyen($selectedKyThi);
                 $flashSuccess = "Đã tạo danh sách kết quả xét tuyển ở trạng thái 'Dự kiến'. Vui lòng kiểm tra trước khi phê duyệt.";
             } elseif ($action === 'mo_xac_nhan_phe_duyet') {
-                if ($currentRole !== 'VT_SO') {
-                    throw new RuntimeException("Chỉ Cán bộ Sở GD&ĐT mới có quyền phê duyệt kết quả tuyển sinh.");
-                }
                 $showConfirmPheDuyetModal = true;
             } elseif ($action === 'xac_nhan_phe_duyet') {
-                if ($currentRole !== 'VT_SO') {
-                    throw new RuntimeException("Chỉ Cán bộ Sở GD&ĐT mới có quyền phê duyệt kết quả tuyển sinh.");
-                }
                 $soLuong = $ctrlPheDuyet->xacNhanPheDuyet($selectedKyThi, $currentUserId);
                 $flashSuccess = "Phê duyệt kết quả tuyển sinh thành công ({$soLuong} hồ sơ đã chuyển sang trạng thái 'Đã phê duyệt').";
             }
 
             // 2. Tiếp nhận danh sách trúng tuyển
             elseif ($action === 'xac_nhan_tiep_nhan') {
-                if (!in_array($currentRole, ['VT_SO', 'VT_THPT'], true)) {
-                    throw new RuntimeException("Tài khoản không được phép tiếp nhận danh sách trúng tuyển.");
-                }
                 $ctrlTiepNhan->xacNhanTiepNhan($selectedTruong, $selectedKyThi, $currentUserId);
                 $flashSuccess = "Tiếp nhận danh sách trúng tuyển thành công! Dữ liệu thí sinh đã sẵn sàng cho bước Xác nhận nhập học.";
             }
 
             // 3. Xác nhận nhập học cho thí sinh
             elseif ($action === 'cap_nhat_ho_so_thieu') {
-                if (!in_array($currentRole, ['VT_SO', 'VT_THPT'], true)) {
-                    throw new RuntimeException("Tài khoản không được phép kiểm tra hồ sơ nhập học.");
-                }
                 $maKetQua = $_POST['maKetQua'] ?? '';
                 $ghiChu   = trim($_POST['ghiChu'] ?? '') ?: 'Thiếu giấy tờ bản cứng';
                 $ctrlNhapHoc->capNhatHoSoNhapHoc($maKetQua, $selectedTruong, $selectedKyThi, 'Thiếu hồ sơ', $ghiChu);
                 $flashSuccess = "Đã ghi nhận tình trạng 'Thiếu hồ sơ' cho thí sinh.";
             } elseif ($action === 'xac_nhan_nhap_hoc') {
-                if (!in_array($currentRole, ['VT_SO', 'VT_THPT'], true)) {
-                    throw new RuntimeException("Tài khoản không được phép xác nhận nhập học.");
-                }
                 $maKetQua = $_POST['maKetQua'] ?? '';
                 $ghiChu   = trim($_POST['ghiChu'] ?? '');
                 $maXN     = $ctrlNhapHoc->xacNhanNhapHoc($maKetQua, $selectedTruong, $selectedKyThi, $currentUserId, $ghiChu);
