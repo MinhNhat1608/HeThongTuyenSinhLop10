@@ -1246,254 +1246,244 @@ INSERT IGNORE INTO CAN_BO_CHAM_THI (maCBCT, hoTen, donVi, maMon, vaiTro, trinhDo
 ('CB016', 'Phạm Thị Sen', 'THPT Gia Định', 'MON_ANH', 'Giám khảo', 'Thạc sĩ', 'Khả dụng'),
 ('CB017', 'Võ Văn Tâm', 'THPT Phú Nhuận', 'MON_ANH', 'Giám khảo', 'Cử nhân', 'Khả dụng'),
 ('CB018', 'Đỗ Thị Uyên', 'THPT Gia Định', 'MON_ANH', 'Giám khảo', 'Cử nhân', 'Khả dụng');
--- MODULE 4 - dung chung MySQL tuyen_sinh_10; schema va du lieu test nam trong file tong hop nay.
--- Khong tao database moi; khong DROP, khong ghi de diem da cap nhat.
--- Bo sung hai tai khoan test vao database dang nhap chung; khong ghi de tai khoan cu.
--- CHI CHAY TREN MYSQL LOCAL DE KIEM THU. Tao 2 tai khoan can bo chung.
--- Khong sua bang diem Module 5, khong ghi de tai khoan hien co.
--- Mat khau hai tai khoan: Module4@2027. Khong dung tai khoan nay khi trien khai that.
+-- ============================================================================
+-- MODULE 4: ĐIỂM THI & PHÚC KHẢO - PHÂN QUYỀN, PROCEDURE & DỮ LIỆU KIỂM THỬ
+-- Dùng chung hoàn toàn các bảng chuẩn trong tuyen_sinh_10.sql (không tách bảng M4_*).
+-- ============================================================================
 USE tuyen_sinh_10;
-SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci;
-START TRANSACTION;
+SET NAMES utf8mb4 COLLATE utf8mb4_general_ci;
+
+-- 1. Bổ sung vai trò & quyền hạn Module 4 vào VAI_TRO, QUYEN, VAI_TRO_QUYEN
+INSERT IGNORE INTO VAI_TRO (maVaiTro, tenVaiTro, moTa) VALUES
+('VT_HDT',  'Hội đồng thi',       'Cập nhật điểm thi theo túi bài và mã phách'),
+('VT_HDPK', 'Hội đồng phúc khảo', 'Cập nhật điểm phúc khảo và biên bản giải trình');
+
+INSERT IGNORE INTO QUYEN (maQuyen, tenQuyen, moTa) VALUES
+('Q_PQ_ND',   'Phân quyền người dùng',    'Quản lý vai trò và quyền hạn người dùng trong hệ thống'),
+('Q_TC_DIEM', 'Tra cứu điểm thi & kết quả', 'Xem bảng điểm chi tiết, kết quả trúng tuyển và tải phiếu báo điểm PDF'),
+('Q_CN_DIEM', 'Cập nhật điểm thi',        'Upload file điểm thi, kiểm tra mã phách và chốt điểm bài thi'),
+('Q_CN_PK',   'Cập nhật điểm phúc khảo',  'Upload file điểm phúc khảo kèm biên bản giải trình');
+
+INSERT IGNORE INTO VAI_TRO_QUYEN (maVaiTro, maQuyen) VALUES
+('VT_SO',   'Q_PQ_ND'),
+('VT_SO',   'Q_CN_DIEM'),
+('VT_SO',   'Q_CN_PK'),
+('VT_HDT',  'Q_CN_DIEM'),
+('VT_HDPK', 'Q_CN_PK'),
+('VT_TS',   'Q_TC_DIEM');
+
+-- 2. Tài khoản kiểm thử Hội đồng thi & Hội đồng phúc khảo (mật khẩu: Module4@2027)
 INSERT IGNORE INTO NGUOI_DUNG
-(maNguoiDung,tenDangNhap,matKhauHash,hoTen,trangThaiTaiKhoan,soLanDangNhapSai)
+(maNguoiDung, tenDangNhap, matKhauHash, hoTen, trangThaiTaiKhoan, soLanDangNhapSai)
 VALUES
-('ND_M4HT01','m4_hoidongthi','$2y$12$cZ7NH.gOAxHYWmfqR3W7qeNlDU.eL2zrfmH2MmLgsBUy1wBCEDGfq','Cán bộ hội đồng thi (kiểm thử)','Hoạt động',0),
-('ND_M4PK01','m4_phuckhao','$2y$12$cZ7NH.gOAxHYWmfqR3W7qeNlDU.eL2zrfmH2MmLgsBUy1wBCEDGfq','Cán bộ hội đồng phúc khảo (kiểm thử)','Hoạt động',0);
-INSERT IGNORE INTO NGUOI_DUNG_VAI_TRO (maNguoiDung,maVaiTro)
-SELECT maNguoiDung,'VT_SO' FROM NGUOI_DUNG
-WHERE (maNguoiDung='ND_M4HT01' AND tenDangNhap='m4_hoidongthi')
-   OR (maNguoiDung='ND_M4PK01' AND tenDangNhap='m4_phuckhao');
-COMMIT;
--- Hai tai khoan chua co quyen Module 4. Dang nhap canbo_so de cap quyen.
+('ND_M4HT01', 'm4_hoidongthi', '$2y$12$cZ7NH.gOAxHYWmfqR3W7qeNlDU.eL2zrfmH2MmLgsBUy1wBCEDGfq', 'Cán bộ Hội đồng thi', 'Hoạt động', 0),
+('ND_M4PK01', 'm4_phuckhao',   '$2y$12$cZ7NH.gOAxHYWmfqR3W7qeNlDU.eL2zrfmH2MmLgsBUy1wBCEDGfq', 'Cán bộ Hội đồng phúc khảo', 'Hoạt động', 0);
 
--- Cac bang nghiep vu M4_ trong CSDL chung.
-USE tuyen_sinh_10;
-SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci;
+DELETE FROM NGUOI_DUNG_VAI_TRO
+WHERE maNguoiDung IN ('ND_M4HT01', 'ND_M4PK01') AND maVaiTro = 'VT_SO';
 
-CREATE TABLE IF NOT EXISTS M4_PHAN_QUYEN (
-    maNguoiDung VARCHAR(10) PRIMARY KEY COMMENT 'Ma tai khoan tu CSDL dang nhap chung',
-    vaiTro ENUM('admin','hdt','hdpk','none') NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-CREATE TABLE IF NOT EXISTS M4_DIA_DIEM_THI (
-    maDiaDiem VARCHAR(10) PRIMARY KEY,
-    tenDiaDiem VARCHAR(150) NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-CREATE TABLE IF NOT EXISTS M4_MON_THI (
-    maMon VARCHAR(10) PRIMARY KEY,
-    tenMon VARCHAR(100) NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-CREATE TABLE IF NOT EXISTS M4_THI_SINH (
-    soBaoDanh VARCHAR(20) PRIMARY KEY,
-    maNguoiDung VARCHAR(10) UNIQUE NULL,
-    hoTen VARCHAR(100) NOT NULL,
-    ngaySinh DATE NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-CREATE TABLE IF NOT EXISTS M4_TUI_BAI (
-    maTuiBai VARCHAR(30) PRIMARY KEY,
-    maDiaDiem VARCHAR(10) NOT NULL,
-    maMon VARCHAR(10) NOT NULL,
-    maBi VARCHAR(40) NOT NULL,
-    FOREIGN KEY (maDiaDiem) REFERENCES M4_DIA_DIEM_THI(maDiaDiem),
-    FOREIGN KEY (maMon) REFERENCES M4_MON_THI(maMon)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-CREATE TABLE IF NOT EXISTS M4_BAI_THI (
-    maBaiThi VARCHAR(10) PRIMARY KEY,
-    maPhach VARCHAR(30) UNIQUE NOT NULL,
-    soBaoDanh VARCHAR(20) NOT NULL,
-    maTuiBai VARCHAR(30) NOT NULL,
-    trangThai VARCHAR(40) NOT NULL DEFAULT 'Chưa cập nhật',
-    FOREIGN KEY (soBaoDanh) REFERENCES M4_THI_SINH(soBaoDanh),
-    FOREIGN KEY (maTuiBai) REFERENCES M4_TUI_BAI(maTuiBai)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-CREATE TABLE IF NOT EXISTS M4_DIEM_THI (
-    maBaiThi VARCHAR(10) PRIMARY KEY,
-    diem DECIMAL(4,2) NOT NULL CHECK (diem BETWEEN 0 AND 10),
-    daChot TINYINT(1) NOT NULL DEFAULT 0,
-    trangThai VARCHAR(40) NOT NULL,
-    nguoiCapNhat VARCHAR(10) NOT NULL,
-    thoiGianCapNhat DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (maBaiThi) REFERENCES M4_BAI_THI(maBaiThi)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-CREATE TABLE IF NOT EXISTS M4_DIEM_PHUC_KHAO (
-    maBaiThi VARCHAR(10) PRIMARY KEY,
-    diemBanDau DECIMAL(4,2) NOT NULL CHECK (diemBanDau BETWEEN 0 AND 10),
-    diemPhucKhao DECIMAL(4,2) NULL CHECK (diemPhucKhao BETWEEN 0 AND 10),
-    bienBanGiaiTrinh VARCHAR(255) NULL,
-    trangThai VARCHAR(40) NOT NULL DEFAULT 'Chờ cập nhật',
-    nguoiCapNhat VARCHAR(10) NULL,
-    thoiGianCapNhat DATETIME NULL,
-    FOREIGN KEY (maBaiThi) REFERENCES M4_DIEM_THI(maBaiThi)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
--- Ket qua cong bo la ban chot doc lap; diem phuc khao cho phe duyet lai.
-CREATE TABLE IF NOT EXISTS M4_KET_QUA (
-    soBaoDanh VARCHAR(20) PRIMARY KEY,
-    daCongBo TINYINT(1) NOT NULL DEFAULT 0,
-    diemUuTien DECIMAL(4,2) NOT NULL DEFAULT 0,
-    truongTrungTuyen VARCHAR(150) NULL,
-    nguyenVong VARCHAR(10) NULL,
-    ketQua VARCHAR(40) NULL,
-    trangThaiNhapHoc VARCHAR(100) NULL,
-    FOREIGN KEY (soBaoDanh) REFERENCES M4_THI_SINH(soBaoDanh)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-CREATE TABLE IF NOT EXISTS M4_DIEM_CONG_BO (
-    soBaoDanh VARCHAR(20) NOT NULL,
-    maMon VARCHAR(10) NOT NULL,
-    diem DECIMAL(4,2) NOT NULL CHECK (diem BETWEEN 0 AND 10),
-    PRIMARY KEY (soBaoDanh,maMon),
-    FOREIGN KEY (soBaoDanh) REFERENCES M4_KET_QUA(soBaoDanh),
-    FOREIGN KEY (maMon) REFERENCES M4_MON_THI(maMon)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-CREATE TABLE IF NOT EXISTS M4_NHAT_KY (
-    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    maNguoiDung VARCHAR(10) NOT NULL,
-    useCase VARCHAR(30) NOT NULL,
-    thaoTac VARCHAR(100) NOT NULL,
-    noiDung TEXT NOT NULL,
-    thoiGian DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+INSERT IGNORE INTO NGUOI_DUNG_VAI_TRO (maNguoiDung, maVaiTro) VALUES
+('ND_M4HT01', 'VT_HDT'),
+('ND_M4PK01', 'VT_HDPK');
 
--- Seed co the import lai ma khong ghi de diem da cap nhat.
-START TRANSACTION;
--- Tra mã người dùng thật theo tên đăng nhập, không giả định mã cố định.
-INSERT IGNORE INTO M4_PHAN_QUYEN (maNguoiDung,vaiTro)
-SELECT n.maNguoiDung, 'admin' FROM tuyen_sinh_10.NGUOI_DUNG n
-JOIN tuyen_sinh_10.NGUOI_DUNG_VAI_TRO v ON v.maNguoiDung COLLATE utf8mb4_unicode_ci = n.maNguoiDung COLLATE utf8mb4_unicode_ci
-WHERE n.tenDangNhap='canbo_so' AND v.maVaiTro='VT_SO';
-INSERT IGNORE INTO M4_PHAN_QUYEN (maNguoiDung,vaiTro)
-SELECT n.maNguoiDung, 'none' FROM tuyen_sinh_10.NGUOI_DUNG n
-JOIN tuyen_sinh_10.NGUOI_DUNG_VAI_TRO v ON v.maNguoiDung COLLATE utf8mb4_unicode_ci = n.maNguoiDung COLLATE utf8mb4_unicode_ci
-WHERE n.tenDangNhap IN ('m4_hoidongthi','m4_phuckhao') AND v.maVaiTro='VT_SO';
+-- 3. Stored Procedures theo Đặc tả Mục 3.7 & 3.8
+DROP PROCEDURE IF EXISTS sp_CapNhatDiemThi;
+DROP PROCEDURE IF EXISTS sp_CapNhatDiemPhucKhao;
+DELIMITER //
 
-INSERT IGNORE INTO M4_DIA_DIEM_THI (maDiaDiem,tenDiaDiem) VALUES
-('DT01', 'THPT Nguyễn Trãi'),
-('DT02', 'THPT Nguyễn Du');
+CREATE PROCEDURE sp_CapNhatDiemThi(
+    IN p_maBaiThi VARCHAR(20),
+    IN p_diem DECIMAL(4,2),
+    IN p_nguoiCapNhat VARCHAR(20),
+    OUT p_maDiemThi VARCHAR(20)
+)
+BEGIN
+    DECLARE v_maPhach VARCHAR(30) DEFAULT NULL;
+    DECLARE v_existingId VARCHAR(20) DEFAULT NULL;
+    DECLARE v_existingStatus VARCHAR(30) DEFAULT NULL;
 
-INSERT IGNORE INTO M4_MON_THI (maMon,tenMon) VALUES
-('TOAN', 'Toán'),
-('VAN', 'Ngữ văn'),
-('ANH', 'Tiếng Anh');
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
 
-INSERT IGNORE INTO M4_THI_SINH (soBaoDanh,maNguoiDung,hoTen,ngaySinh) VALUES
-('TS001', NULL, 'Lê Minh Khôi', '2011-03-15'),
-('TS002', NULL, 'Nguyễn Ngọc Bảo Trân', '2011-07-22'),
-('TS003', NULL, 'Phạm Gia Huy', '2011-01-10'),
-('TS004', NULL, 'Võ Hoàng Yến', '2011-09-05'),
-('TS005', NULL, 'Đặng Quốc Bảo', '2011-11-18'),
-('TS006', NULL, 'Hoàng Thảo Vy', '2011-05-30'),
-('TS007', NULL, 'Đỗ Ngọc Linh', '2011-03-17'),
-('TS008', NULL, 'Phan Hoàng Long', '2011-03-18');
+    IF p_diem < 0 OR p_diem > 10 THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Điểm thi phải nằm trong khoảng từ 0 đến 10.';
+    END IF;
 
--- Liên kết đúng tài khoản thí sinh của CSDL chung theo tên đăng nhập.
-UPDATE M4_THI_SINH t
-JOIN tuyen_sinh_10.NGUOI_DUNG n ON n.tenDangNhap COLLATE utf8mb4_unicode_ci = LOWER(t.soBaoDanh) COLLATE utf8mb4_unicode_ci
-JOIN tuyen_sinh_10.NGUOI_DUNG_VAI_TRO v ON v.maNguoiDung COLLATE utf8mb4_unicode_ci = n.maNguoiDung COLLATE utf8mb4_unicode_ci AND v.maVaiTro='VT_TS'
-SET t.maNguoiDung=n.maNguoiDung, t.hoTen=n.hoTen
-WHERE t.soBaoDanh IN ('TS001','TS002','TS003','TS004','TS005','TS006')
-AND t.maNguoiDung IS NULL;
+    START TRANSACTION;
 
-INSERT IGNORE INTO M4_TUI_BAI (maTuiBai,maDiaDiem,maMon,maBi) VALUES
-('DT01-TOAN-01', 'DT01', 'TOAN', 'MB-DT01-TOAN-01'),
-('DT01-TOAN-02', 'DT01', 'TOAN', 'MB-DT01-TOAN-02'),
-('DT01-VAN-01', 'DT01', 'VAN', 'MB-DT01-VAN-01'),
-('DT01-VAN-02', 'DT01', 'VAN', 'MB-DT01-VAN-02'),
-('DT01-ANH-01', 'DT01', 'ANH', 'MB-DT01-ANH-01'),
-('DT01-ANH-02', 'DT01', 'ANH', 'MB-DT01-ANH-02'),
-('DT02-TOAN-01', 'DT02', 'TOAN', 'MB-DT02-TOAN-01'),
-('DT02-TOAN-02', 'DT02', 'TOAN', 'MB-DT02-TOAN-02'),
-('DT02-VAN-01', 'DT02', 'VAN', 'MB-DT02-VAN-01'),
-('DT02-VAN-02', 'DT02', 'VAN', 'MB-DT02-VAN-02'),
-('DT02-ANH-01', 'DT02', 'ANH', 'MB-DT02-ANH-01'),
-('DT02-ANH-02', 'DT02', 'ANH', 'MB-DT02-ANH-02');
+    SELECT maPhach INTO v_maPhach
+    FROM BAI_THI
+    WHERE maBaiThi = p_maBaiThi
+    FOR UPDATE;
 
-INSERT IGNORE INTO M4_BAI_THI (maBaiThi,maPhach,soBaoDanh,maTuiBai,trangThai) VALUES
-('BT001', 'MP001', 'TS001', 'DT01-TOAN-02', 'Đã chốt'),
-('BT002', 'MP002', 'TS001', 'DT01-VAN-02', 'Đã chốt'),
-('BT003', 'MP003', 'TS001', 'DT01-ANH-02', 'Đã chốt'),
-('BT004', 'MP004', 'TS002', 'DT01-TOAN-02', 'Đã chốt'),
-('BT005', 'MP005', 'TS002', 'DT01-VAN-02', 'Đã chốt'),
-('BT006', 'MP006', 'TS002', 'DT01-ANH-02', 'Đã chốt'),
-('BT007', 'MP007', 'TS003', 'DT01-TOAN-01', 'Chưa cập nhật'),
-('BT008', 'MP008', 'TS003', 'DT01-VAN-01', 'Chưa cập nhật'),
-('BT009', 'MP009', 'TS003', 'DT01-ANH-01', 'Chưa cập nhật'),
-('BT010', 'MP010', 'TS004', 'DT01-TOAN-01', 'Chưa cập nhật'),
-('BT011', 'MP011', 'TS004', 'DT01-VAN-01', 'Chưa cập nhật'),
-('BT012', 'MP012', 'TS004', 'DT01-ANH-01', 'Chưa cập nhật'),
-('BT013', 'MP013', 'TS005', 'DT02-TOAN-02', 'Đã chốt'),
-('BT014', 'MP014', 'TS005', 'DT02-VAN-02', 'Đã chốt'),
-('BT015', 'MP015', 'TS005', 'DT02-ANH-02', 'Đã chốt'),
-('BT016', 'MP016', 'TS006', 'DT02-TOAN-02', 'Đã chốt'),
-('BT017', 'MP017', 'TS006', 'DT02-VAN-02', 'Đã chốt'),
-('BT018', 'MP018', 'TS006', 'DT02-ANH-02', 'Đã chốt'),
-('BT019', 'MP019', 'TS007', 'DT02-TOAN-01', 'Chưa cập nhật'),
-('BT020', 'MP020', 'TS007', 'DT02-VAN-01', 'Chưa cập nhật'),
-('BT021', 'MP021', 'TS007', 'DT02-ANH-01', 'Chưa cập nhật'),
-('BT022', 'MP022', 'TS008', 'DT02-TOAN-01', 'Chưa cập nhật'),
-('BT023', 'MP023', 'TS008', 'DT02-VAN-01', 'Chưa cập nhật'),
-('BT024', 'MP024', 'TS008', 'DT02-ANH-01', 'Chưa cập nhật');
+    IF v_maPhach IS NULL OR TRIM(v_maPhach) = '' THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Bài thi chưa có mã phách hợp lệ.';
+    END IF;
 
-SET @m4_seed_actor = COALESCE((SELECT maNguoiDung FROM M4_PHAN_QUYEN WHERE vaiTro='admin' ORDER BY maNguoiDung LIMIT 1), 'SEED');
-INSERT IGNORE INTO M4_DIEM_THI (maBaiThi,diem,daChot,trangThai,nguoiCapNhat) VALUES
-('BT001', 8.5, 1, 'Đã chốt', @m4_seed_actor),
-('BT002', 7.5, 1, 'Đã chốt', @m4_seed_actor),
-('BT003', 8.0, 1, 'Đã chốt', @m4_seed_actor),
-('BT004', 8.0, 1, 'Đã chốt', @m4_seed_actor),
-('BT005', 7.75, 1, 'Đã chốt', @m4_seed_actor),
-('BT006', 7.75, 1, 'Đã chốt', @m4_seed_actor),
-('BT013', 8.5, 1, 'Đã chốt', @m4_seed_actor),
-('BT014', 7.5, 1, 'Đã chốt', @m4_seed_actor),
-('BT015', 8.0, 1, 'Đã chốt', @m4_seed_actor),
-('BT016', 8.0, 1, 'Đã chốt', @m4_seed_actor),
-('BT017', 7.75, 1, 'Đã chốt', @m4_seed_actor),
-('BT018', 7.75, 1, 'Đã chốt', @m4_seed_actor);
+    SELECT maDiemThi, trangThai INTO v_existingId, v_existingStatus
+    FROM DIEM_THI
+    WHERE maBaiThi = p_maBaiThi
+    FOR UPDATE;
 
-INSERT IGNORE INTO M4_DIEM_PHUC_KHAO (maBaiThi,diemBanDau) VALUES
-('BT001', 8.5),
-('BT002', 7.5),
-('BT003', 8.0),
-('BT004', 8.0),
-('BT005', 7.75),
-('BT006', 7.75),
-('BT013', 8.5),
-('BT014', 7.5),
-('BT015', 8.0),
-('BT016', 8.0),
-('BT017', 7.75),
-('BT018', 7.75);
+    IF v_existingStatus = 'Đã chốt' THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Điểm thi đã chốt, không được phép chỉnh sửa.';
+    END IF;
 
-INSERT IGNORE INTO M4_KET_QUA (soBaoDanh,daCongBo,diemUuTien,truongTrungTuyen,nguyenVong,ketQua,trangThaiNhapHoc) VALUES
-('TS001', 1, 0.5, 'THPT Nguyễn Trãi', 'NV1', 'Trúng tuyển', 'Đã xác nhận nhập học'),
-('TS002', 1, 0, 'THPT Nguyễn Trãi', 'NV2', 'Trúng tuyển', NULL),
-('TS003', 0, 0, NULL, NULL, NULL, NULL),
-('TS004', 0, 0, NULL, NULL, NULL, NULL),
-('TS005', 1, 0.5, 'THPT Nguyễn Du', 'NV1', 'Trúng tuyển', 'Đã xác nhận nhập học'),
-('TS006', 1, 0, 'THPT Nguyễn Du', 'NV2', 'Trúng tuyển', NULL),
-('TS007', 0, 0, NULL, NULL, NULL, NULL),
-('TS008', 0, 0, NULL, NULL, NULL, NULL);
+    IF v_existingId IS NULL THEN
+        SET p_maDiemThi = CONCAT('DT', LPAD(FLOOR(RAND() * 99999999), 8, '0'));
+        INSERT INTO DIEM_THI (maDiemThi, maBaiThi, diem, trangThai, nguoiCapNhat, thoiGianCapNhat)
+        VALUES (p_maDiemThi, p_maBaiThi, p_diem, 'Đã cập nhật điểm', p_nguoiCapNhat, NOW());
+    ELSE
+        SET p_maDiemThi = v_existingId;
+        UPDATE DIEM_THI
+        SET diem = p_diem,
+            trangThai = 'Đã cập nhật điểm',
+            nguoiCapNhat = p_nguoiCapNhat,
+            thoiGianCapNhat = NOW()
+        WHERE maDiemThi = v_existingId;
+    END IF;
 
-INSERT IGNORE INTO M4_DIEM_CONG_BO (soBaoDanh,maMon,diem) VALUES
-('TS001', 'TOAN', 8.5),
-('TS001', 'VAN', 7.5),
-('TS001', 'ANH', 8.0),
-('TS002', 'TOAN', 8.0),
-('TS002', 'VAN', 7.75),
-('TS002', 'ANH', 7.75),
-('TS005', 'TOAN', 8.5),
-('TS005', 'VAN', 7.5),
-('TS005', 'ANH', 8.0),
-('TS006', 'TOAN', 8.0),
-('TS006', 'VAN', 7.75),
-('TS006', 'ANH', 7.75);
+    UPDATE BAI_THI
+    SET trangThai = 'Đã cập nhật điểm'
+    WHERE maBaiThi = p_maBaiThi;
 
-COMMIT;
+    COMMIT;
+END //
 
--- Kết quả kiểm tra: ts001 phải có daCongBo=1, 3 môn và tổng điểm 24.50.
-SELECT n.tenDangNhap,t.soBaoDanh,t.maNguoiDung,k.daCongBo,COUNT(d.maMon) AS soMon,
-       SUM(d.diem)+k.diemUuTien AS tongDiem
-FROM M4_THI_SINH t LEFT JOIN tuyen_sinh_10.NGUOI_DUNG n ON n.maNguoiDung COLLATE utf8mb4_unicode_ci = t.maNguoiDung COLLATE utf8mb4_unicode_ci
-JOIN M4_KET_QUA k ON k.soBaoDanh=t.soBaoDanh
-LEFT JOIN M4_DIEM_CONG_BO d ON d.soBaoDanh=t.soBaoDanh
-GROUP BY n.tenDangNhap,t.soBaoDanh,t.maNguoiDung,k.daCongBo,k.diemUuTien
-ORDER BY t.soBaoDanh;
-SELECT n.tenDangNhap,p.vaiTro FROM M4_PHAN_QUYEN p
-JOIN tuyen_sinh_10.NGUOI_DUNG n ON n.maNguoiDung COLLATE utf8mb4_unicode_ci = p.maNguoiDung COLLATE utf8mb4_unicode_ci;
+CREATE PROCEDURE sp_CapNhatDiemPhucKhao(
+    IN p_maDiemThi VARCHAR(20),
+    IN p_diemPhucKhao DECIMAL(4,2),
+    IN p_nguoiThucHien VARCHAR(20),
+    IN p_bienBanGiaiTrinh VARCHAR(255),
+    OUT p_maDiemPhucKhao VARCHAR(20)
+)
+BEGIN
+    DECLARE v_diemBanDau DECIMAL(4,2) DEFAULT NULL;
+    DECLARE v_existingPK VARCHAR(20) DEFAULT NULL;
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    IF p_diemPhucKhao < 0 OR p_diemPhucKhao > 10 THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Điểm phúc khảo phải nằm trong khoảng từ 0 đến 10.';
+    END IF;
+
+    START TRANSACTION;
+
+    SELECT diem INTO v_diemBanDau
+    FROM DIEM_THI
+    WHERE maDiemThi = p_maDiemThi
+    FOR UPDATE;
+
+    IF v_diemBanDau IS NULL THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Không tìm thấy bản ghi điểm thi gốc để cập nhật phúc khảo.';
+    END IF;
+
+    IF p_diemPhucKhao <> v_diemBanDau AND (p_bienBanGiaiTrinh IS NULL OR TRIM(p_bienBanGiaiTrinh) = '') THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Điểm phúc khảo thay đổi so với điểm ban đầu bắt buộc phải có biên bản giải trình.';
+    END IF;
+
+    SELECT maDiemPhucKhao INTO v_existingPK
+    FROM DIEM_PHUC_KHAO
+    WHERE maDiemThi = p_maDiemThi
+    FOR UPDATE;
+
+    IF v_existingPK IS NULL THEN
+        SET p_maDiemPhucKhao = CONCAT('PK', LPAD(FLOOR(RAND() * 99999999), 8, '0'));
+        INSERT INTO DIEM_PHUC_KHAO
+            (maDiemPhucKhao, maDiemThi, diemBanDau, diemPhucKhao, trangThai, nguoiThucHien, thoiGianCapNhat, bienBanGiaiTrinh)
+        VALUES
+            (p_maDiemPhucKhao, p_maDiemThi, v_diemBanDau, p_diemPhucKhao, 'Đã cập nhật', p_nguoiThucHien, NOW(), NULLIF(TRIM(p_bienBanGiaiTrinh), ''));
+    ELSE
+        SET p_maDiemPhucKhao = v_existingPK;
+        UPDATE DIEM_PHUC_KHAO
+        SET diemBanDau = v_diemBanDau,
+            diemPhucKhao = p_diemPhucKhao,
+            trangThai = 'Đã cập nhật',
+            nguoiThucHien = p_nguoiThucHien,
+            thoiGianCapNhat = NOW(),
+            bienBanGiaiTrinh = NULLIF(TRIM(p_bienBanGiaiTrinh), '')
+        WHERE maDiemPhucKhao = v_existingPK;
+    END IF;
+
+    COMMIT;
+END //
+
+DELIMITER ;
+
+-- 4. Dữ liệu kiểm thử riêng cho UC 4.3 (Túi bài đã làm phách, chưa nhập điểm trên KT_TEST3)
+-- Không ảnh hưởng dữ liệu Module 1, 2, 3, 5.
+INSERT IGNORE INTO DIA_DIEM_THI (maDiaDiem, tenDiaDiem, diaChi, soPhongThi, sucChua, ghiChu) VALUES
+('DD_M4', 'Điểm thi thực hành Module 4', 'Quận 1, TP.HCM', 1, 24, 'Dữ liệu kiểm thử cập nhật điểm Module 4');
+
+INSERT IGNORE INTO PHONG_THI (maPhong, maDiaDiem, tenPhong, sucChua, trangThai) VALUES
+('P_M4', 'DD_M4', 'Phòng 01 (M4)', 24, 'Sẵn sàng');
+
+INSERT IGNORE INTO NGUOI_DUNG (maNguoiDung, tenDangNhap, matKhauHash, hoTen, trangThaiTaiKhoan, soLanDangNhapSai) VALUES
+('ND_M4TS01', 'm4_ts01', '$2y$12$HS8YPPE7wwyorQ1Lt78boesacS06wsiPaku5jN7igpt23mhM71kMC', 'Trần Gia Bảo (M4)',  'Hoạt động', 0),
+('ND_M4TS02', 'm4_ts02', '$2y$12$HS8YPPE7wwyorQ1Lt78boesacS06wsiPaku5jN7igpt23mhM71kMC', 'Lê Ngọc Minh (M4)',  'Hoạt động', 0),
+('ND_M4TS03', 'm4_ts03', '$2y$12$HS8YPPE7wwyorQ1Lt78boesacS06wsiPaku5jN7igpt23mhM71kMC', 'Phạm Thảo Vy (M4)',  'Hoạt động', 0),
+('ND_M4TS04', 'm4_ts04', '$2y$12$HS8YPPE7wwyorQ1Lt78boesacS06wsiPaku5jN7igpt23mhM71kMC', 'Nguyễn Hải Đăng (M4)','Hoạt động', 0);
+
+INSERT IGNORE INTO NGUOI_DUNG_VAI_TRO (maNguoiDung, maVaiTro) VALUES
+('ND_M4TS01', 'VT_TS'),
+('ND_M4TS02', 'VT_TS'),
+('ND_M4TS03', 'VT_TS'),
+('ND_M4TS04', 'VT_TS');
+
+INSERT IGNORE INTO THI_SINH (maThiSinh, cccdMaDinhDanh, hoTen, ngaySinh, gioiTinh, diaChi, maTruongTHCS, maNguoiDung) VALUES
+('TSM401', '079444000001', 'Trần Gia Bảo (M4)',   '2011-02-10', 'Nam', 'TP.HCM', 'THCS01', 'ND_M4TS01'),
+('TSM402', '079444000002', 'Lê Ngọc Minh (M4)',   '2011-05-14', 'Nữ',  'TP.HCM', 'THCS01', 'ND_M4TS02'),
+('TSM403', '079444000003', 'Phạm Thảo Vy (M4)',   '2011-08-22', 'Nữ',  'TP.HCM', 'THCS02', 'ND_M4TS03'),
+('TSM404', '079444000004', 'Nguyễn Hải Đăng (M4)', '2011-10-05', 'Nam', 'TP.HCM', 'THCS02', 'ND_M4TS04');
+
+INSERT IGNORE INTO HO_SO_DU_THI (maHoSo, maThiSinh, maKyThi, ngayLap, trangThai) VALUES
+('HSM401', 'TSM401', 'KT_TEST3', '2025-05-01', 'Đã duyệt'),
+('HSM402', 'TSM402', 'KT_TEST3', '2025-05-01', 'Đã duyệt'),
+('HSM403', 'TSM403', 'KT_TEST3', '2025-05-01', 'Đã duyệt'),
+('HSM404', 'TSM404', 'KT_TEST3', '2025-05-01', 'Đã duyệt');
+
+INSERT IGNORE INTO PHAN_BO_THI_SINH (maPhanBo, maHoSo, maPhong, soBaoDanh, trangThai) VALUES
+('PBM401', 'HSM401', 'P_M4', '940001', 'Đã phân bổ'),
+('PBM402', 'HSM402', 'P_M4', '940002', 'Đã phân bổ'),
+('PBM403', 'HSM403', 'P_M4', '940003', 'Đã phân bổ'),
+('PBM404', 'HSM404', 'P_M4', '940004', 'Đã phân bổ');
+
+INSERT IGNORE INTO TUI_BAI_THI (maTuiBaiThi, maMon, maPhong, maBi, trangThai) VALUES
+('TUI4_TOAN', 'MON_TOAN', 'P_M4', 'BI_M4_T01', 'Chờ chấm'),
+('TUI4_VAN',  'MON_VAN',  'P_M4', 'BI_M4_V01', 'Chờ chấm'),
+('TUI4_ANH',  'MON_ANH',  'P_M4', 'BI_M4_A01', 'Chờ chấm');
+
+-- Đánh dấu túi M4 đã phân công riêng để không làm thay đổi danh sách túi chưa phân công của Module 3
+INSERT IGNORE INTO CAN_BO_CHAM_THI (maCBCT, hoTen, donVi, maMon, vaiTro, trinhDo, trangThai) VALUES
+('CBM401', 'Giám khảo Toán M4-1', 'Sở GD&ĐT', 'MON_TOAN', 'Giám khảo', 'Thạc sĩ', 'Đã phân công'),
+('CBM402', 'Giám khảo Toán M4-2', 'Sở GD&ĐT', 'MON_TOAN', 'Giám khảo', 'Thạc sĩ', 'Đã phân công'),
+('CBM403', 'Giám khảo Văn M4-1',  'Sở GD&ĐT', 'MON_VAN',  'Giám khảo', 'Thạc sĩ', 'Đã phân công'),
+('CBM404', 'Giám khảo Văn M4-2',  'Sở GD&ĐT', 'MON_VAN',  'Giám khảo', 'Thạc sĩ', 'Đã phân công'),
+('CBM405', 'Giám khảo Anh M4-1',  'Sở GD&ĐT', 'MON_ANH',  'Giám khảo', 'Thạc sĩ', 'Đã phân công'),
+('CBM406', 'Giám khảo Anh M4-2',  'Sở GD&ĐT', 'MON_ANH',  'Giám khảo', 'Thạc sĩ', 'Đã phân công');
+
+INSERT IGNORE INTO PHAN_CONG_CHAM_THI (maTuiBaiThi, maCBCT1, maCBCT2, nguoiThucHien) VALUES
+('TUI4_TOAN', 'CBM401', 'CBM402', 'ND_SO01'),
+('TUI4_VAN',  'CBM403', 'CBM404', 'ND_SO01'),
+('TUI4_ANH',  'CBM405', 'CBM406', 'ND_SO01');
+
+INSERT IGNORE INTO BAI_THI (maBaiThi, maPhanBo, maMon, maTuiBaiThi, maPhach, trangThai) VALUES
+('BM4T01', 'PBM401', 'MON_TOAN', 'TUI4_TOAN', 'MP4T01', 'Đã làm phách'),
+('BM4T02', 'PBM402', 'MON_TOAN', 'TUI4_TOAN', 'MP4T02', 'Đã làm phách'),
+('BM4T03', 'PBM403', 'MON_TOAN', 'TUI4_TOAN', 'MP4T03', 'Đã làm phách'),
+('BM4T04', 'PBM404', 'MON_TOAN', 'TUI4_TOAN', 'MP4T04', 'Đã làm phách'),
+('BM4V01', 'PBM401', 'MON_VAN',  'TUI4_VAN',  'MP4V01', 'Đã làm phách'),
+('BM4V02', 'PBM402', 'MON_VAN',  'TUI4_VAN',  'MP4V02', 'Đã làm phách'),
+('BM4V03', 'PBM403', 'MON_VAN',  'TUI4_VAN',  'MP4V03', 'Đã làm phách'),
+('BM4V04', 'PBM404', 'MON_VAN',  'TUI4_VAN',  'MP4V04', 'Đã làm phách'),
+('BM4A01', 'PBM401', 'MON_ANH',  'TUI4_ANH',  'MP4A01', 'Đã làm phách'),
+('BM4A02', 'PBM402', 'MON_ANH',  'TUI4_ANH',  'MP4A02', 'Đã làm phách'),
+('BM4A03', 'PBM403', 'MON_ANH',  'TUI4_ANH',  'MP4A03', 'Đã làm phách'),
+('BM4A04', 'PBM404', 'MON_ANH',  'TUI4_ANH',  'MP4A04', 'Đã làm phách');

@@ -85,7 +85,7 @@ $requiredRoles = [
     'module1.php' => ['VT_SO', 'VT_THCS', 'VT_TS'],
     'module2.php' => ['VT_SO'],
     'module3.php' => ['VT_SO'],
-    'module4.php' => ['VT_SO', 'VT_TS'],
+    'module4.php' => ['VT_SO', 'VT_TS', 'VT_HDT', 'VT_HDPK'],
     'module5.php' => ['VT_SO', 'VT_THPT'],
 ];
 if (isset($requiredRoles[$requestedPage]) && !in_array($_SESSION['vaiTro'] ?? '', $requiredRoles[$requestedPage], true)) {
@@ -101,6 +101,8 @@ if (isset($_SESSION['hoTen'], $_SESSION['vaiTro'])) {
         'VT_SO' => 'Cán bộ quản lý Sở GD&ĐT',
         'VT_THCS' => 'Cán bộ Trường THCS',
         'VT_THPT' => 'Cán bộ tuyển sinh trường',
+        'VT_HDT' => 'Hội đồng thi',
+        'VT_HDPK' => 'Hội đồng phúc khảo',
         'VT_TS' => 'Thí sinh',
     ][$_SESSION['vaiTro']] ?? $_SESSION['vaiTro']];
 }
