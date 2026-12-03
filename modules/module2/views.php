@@ -272,10 +272,10 @@ if (!$dbError && $_SERVER['REQUEST_METHOD'] === 'POST') {
 require __DIR__ . '/../../includes/header.php';
 
 $ucMeta = [
-    'dia-diem'  => ['title' => 'Quản lý danh sách địa điểm thi', 'sub' => 'Actor: Cán bộ Sở GD&ĐT — Nhập file Excel danh sách địa điểm thi, cập nhật, xóa và theo dõi phòng thi.'],
-    'hoi-dong'  => ['title' => 'Quản lý Hội đồng Ra đề thi', 'sub' => 'Actor: Cán bộ Sở GD&ĐT — Nhập file Excel, cập nhật, xóa Hội đồng Ra đề thi và phân công cán bộ ra đề.'],
-    'phan-cong' => ['title' => 'Phân công nhân sự coi thi', 'sub' => 'Actor: Cán bộ Sở GD&ĐT — Phân công Giám thị 1 và Giám thị 2 cho từng phòng thi theo ca thi.'],
-    'phan-bo'   => ['title' => 'Phân bổ thí sinh vào phòng thi', 'sub' => 'Actor: Cán bộ Sở GD&ĐT — Kiểm tra sức chứa phòng thi, phân bổ thí sinh và tự động đánh số báo danh.'],
+    'dia-diem'  => ['title' => 'Quản lý danh sách địa điểm thi'],
+    'hoi-dong'  => ['title' => 'Quản lý Hội đồng Ra đề thi'],
+    'phan-cong' => ['title' => 'Phân công nhân sự coi thi'],
+    'phan-bo'   => ['title' => 'Phân bổ thí sinh vào phòng thi'],
 ];
 ?>
 <style>
@@ -332,7 +332,6 @@ $ucMeta = [
 <div class="m2-head">
     <div>
         <h1><?= htmlspecialchars($ucMeta[$uc]['title']) ?></h1>
-        <p><?= htmlspecialchars($ucMeta[$uc]['sub']) ?></p>
     </div>
 </div>
 
@@ -685,7 +684,7 @@ $ucMeta = [
                                     <select name="maKyThi" class="m2-select">
                                         <?php foreach ($dsKyThi as $kt): ?>
                                             <option value="<?= htmlspecialchars($kt['maKyThi']) ?>" <?= $kt['maKyThi'] === $selectedKyThi ? 'selected' : '' ?>>
-                                                <?= htmlspecialchars($kt['tenKyThi']) ?>
+                                                <?= htmlspecialchars($examLabel($kt, true)) ?>
                                             </option>
                                         <?php endforeach; ?>
                                     </select>
@@ -745,7 +744,7 @@ $ucMeta = [
                                 <?php $curKT = $_POST['maKyThi'] ?? ($editHD['maKyThi'] ?? ''); ?>
                                 <?php foreach ($dsKyThi as $kt): ?>
                                     <option value="<?= htmlspecialchars($kt['maKyThi']) ?>" <?= $kt['maKyThi'] === $curKT ? 'selected' : '' ?>>
-                                        <?= htmlspecialchars($kt['tenKyThi']) ?>
+                                        <?= htmlspecialchars($examLabel($kt, true)) ?>
                                     </option>
                                 <?php endforeach; ?>
                             </select>
@@ -880,7 +879,7 @@ $ucMeta = [
                         <option value="">-- Tất cả các kỳ thi --</option>
                         <?php foreach ($dsKyThi as $kt): ?>
                             <option value="<?= htmlspecialchars($kt['maKyThi']) ?>" <?= $kt['maKyThi'] === $filterKyThi ? 'selected' : '' ?>>
-                                <?= htmlspecialchars($kt['tenKyThi']) ?>
+                                <?= htmlspecialchars($examLabel($kt, true)) ?>
                             </option>
                         <?php endforeach; ?>
                     </select>
@@ -969,7 +968,7 @@ $ucMeta = [
                     <select name="maKyThi" class="m2-select" onchange="this.form.submit()">
                         <?php foreach ($dsKyThi as $kt): ?>
                             <option value="<?= htmlspecialchars($kt['maKyThi']) ?>" <?= $kt['maKyThi'] === $selectedKyThi ? 'selected' : '' ?>>
-                                <?= htmlspecialchars($kt['tenKyThi']) ?>
+                                <?= htmlspecialchars($examLabel($kt, true)) ?>
                             </option>
                         <?php endforeach; ?>
                     </select>
@@ -1169,7 +1168,7 @@ $ucMeta = [
                     <select name="maKyThi" class="m2-select" onchange="this.form.submit()">
                         <?php foreach ($dsKyThi as $kt): ?>
                             <option value="<?= htmlspecialchars($kt['maKyThi']) ?>" <?= $kt['maKyThi'] === $selectedKyThi ? 'selected' : '' ?>>
-                                <?= htmlspecialchars($kt['tenKyThi']) ?> (<?= htmlspecialchars($kt['trangThai']) ?>)
+                                <?= htmlspecialchars($examLabel($kt, true)) ?> · <?= htmlspecialchars($kt['trangThai']) ?>
                             </option>
                         <?php endforeach; ?>
                     </select>

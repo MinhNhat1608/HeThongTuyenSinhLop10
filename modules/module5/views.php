@@ -43,16 +43,7 @@ $showConfirmPheDuyetModal = false;
 
 $dsKyThi      = [];
 $dsTruongTHPT = [];
-$formatKyThiLabel = static function (array $kyThi): string {
-    $label = 'Kỳ thi tuyển sinh vào lớp 10';
-    if (!empty($kyThi['ngayBatDau'])) {
-        $label .= ' · ' . date('d/m/Y', strtotime($kyThi['ngayBatDau']));
-        if (!empty($kyThi['ngayKetThuc']) && $kyThi['ngayKetThuc'] !== $kyThi['ngayBatDau']) {
-            $label .= '–' . date('d/m/Y', strtotime($kyThi['ngayKetThuc']));
-        }
-    }
-    return $label;
-};
+$formatKyThiLabel = static fn(array $kyThi): string => $examLabel($kyThi, true);
 if (!$dbError) {
     $dsKyThi      = $pdo->query("SELECT * FROM KY_THI ORDER BY CASE WHEN trangThai IN ('Đang xét tuyển', 'Đang diễn ra', 'Đang mở') THEN 0 ELSE 1 END, ngayBatDau DESC, maKyThi DESC")->fetchAll();
     $dsTruongTHPT = $pdo->query("SELECT * FROM TRUONG_THPT ORDER BY maTruongTHPT ASC")->fetchAll();
@@ -150,10 +141,10 @@ if (!$dbError) {
 require __DIR__ . '/../../includes/header.php';
 
 $ucMeta = [
-    'tiep-nhan' => ['title' => 'Tiếp nhận danh sách trúng tuyển', 'sub' => 'Actor: Cán bộ Trường THPT — Tiếp nhận danh sách kết quả tuyển sinh đã phê duyệt.'],
-    'nhap-hoc'  => ['title' => 'Xác nhận nhập học', 'sub' => 'Actor: Cán bộ Trường THPT — Kiểm tra hồ sơ bản cứng và ghi nhận xác nhận nhập học của thí sinh.'],
-    'phe-duyet' => ['title' => 'Phê duyệt kết quả tuyển sinh', 'sub' => 'Actor: Cán bộ Sở GD&ĐT — Tạo kết quả xét tuyển dự kiến và phê duyệt chính thức.'],
-    'bao-cao'   => ['title' => 'Xuất báo cáo thống kê', 'sub' => 'Actor: Cán bộ Sở GD&ĐT — Tổng hợp số liệu tuyển sinh theo tiêu chí và xuất báo cáo.'],
+    'tiep-nhan' => ['title' => 'Tiếp nhận danh sách trúng tuyển'],
+    'nhap-hoc'  => ['title' => 'Xác nhận nhập học'],
+    'phe-duyet' => ['title' => 'Phê duyệt kết quả tuyển sinh'],
+    'bao-cao'   => ['title' => 'Xuất báo cáo thống kê'],
 ];
 ?>
 
@@ -205,7 +196,6 @@ $ucMeta = [
 <div class="m5-head">
     <div>
         <h1><?= htmlspecialchars($ucMeta[$uc]['title']) ?></h1>
-        <p><?= htmlspecialchars($ucMeta[$uc]['sub']) ?></p>
     </div>
     <div class="m5-role-pill">
         <span>Vai trò đang đăng nhập: <?= htmlspecialchars($_SESSION['user']['role'] ?? $currentRole) ?></span>
@@ -397,7 +387,18 @@ $ucMeta = [
                     </thead>
                     <tbody>
                         <?php if (empty($dsNhapHoc)): ?>
-                            <tr><td colspan="6" style="text-align:center; color:#64748b;">Không có thí sinh trúng tuyển chính thức tại trường này.</td></tr>
+                            <tr>
+                                <td colspan="6" style="text-align:center; color:#64748b; padding:18px;">
+                                    <strong>Chưa có thí sinh trúng tuyển chính thức cho kỳ thi và trường đang chọn.</strong><br>
+                                    <?php if ($currentRole === 'VT_SO'): ?>
+                                        <small>Sở cần tạo và phê duyệt kết quả tuyển sinh trước. Sau đó cán bộ trường tiếp nhận danh sách để mở bước xác nhận nhập học.</small><br>
+                                        <a href="?uc=phe-duyet&amp;maKyThi=<?= urlencode($selectedKyThi) ?>" style="display:inline-block;margin-top:8px;font-weight:600;">Đi tới Phê duyệt kết quả tuyển sinh &rarr;</a>
+                                    <?php else: ?>
+                                        <small>Danh sách sẽ xuất hiện sau khi Sở phê duyệt kết quả và trường tiếp nhận danh sách trúng tuyển.</small><br>
+                                        <a href="?uc=tiep-nhan&amp;maKyThi=<?= urlencode($selectedKyThi) ?>&amp;maTruongTHPT=<?= urlencode($selectedTruong) ?>" style="display:inline-block;margin-top:8px;font-weight:600;">Đi tới Tiếp nhận danh sách trúng tuyển &rarr;</a>
+                                    <?php endif; ?>
+                                </td>
+                            </tr>
                         <?php else: ?>
                             <?php foreach ($dsNhapHoc as $row):
                                 $daXacNhan = ($row['trangThaiNhapHoc'] === 'Đã xác nhận nhập học');

@@ -637,7 +637,7 @@ m4UpdateRolePreview();
             <select name="maKyThi" id="m4KyThiSelect" onchange="this.form.submit()">
                 <?php foreach ($dsKyThiTS as $kt): ?>
                     <option value="<?= m4H($kt['maKyThi']) ?>" <?= $selectedKyThi === $kt['maKyThi'] ? 'selected' : '' ?>>
-                        <?= m4H($kt['tenKyThi']) ?> (<?= m4H($kt['trangThaiKetQua'] ?: 'Chưa công bố') ?>)
+                        <?= m4H($examLabel($kt, true)) ?> · <?= m4H($kt['trangThaiKetQua'] ?: 'Chưa công bố') ?>
                     </option>
                 <?php endforeach; ?>
             </select>
@@ -663,7 +663,7 @@ $nh = $traCuuData['nhapHoc'];
         <div>
             <div style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px">Sở Giáo dục và Đào tạo</div>
             <h2 style="margin:4px 0;color:var(--navy)">PHIẾU BÁO ĐIỂM &amp; KẾT QUẢ TUYỂN SINH LỚP 10</h2>
-            <div style="font-size:13px;color:var(--muted)"><?= m4H($ts['tenKyThi']) ?></div>
+            <div style="font-size:13px;color:var(--muted)"><?= m4H($examLabel(['tenKyThi' => $ts['tenKyThi'], 'ngayBatDau' => $ts['ngayBatDau'] ?? null, 'maKyThi' => $ts['maKyThi'] ?? ''], true)) ?></div>
         </div>
         <div style="text-align:right">
             <span class="m4-badge m4-badge-blue">SBD: <?= m4H($ts['soBaoDanh'] ?: '--') ?></span>

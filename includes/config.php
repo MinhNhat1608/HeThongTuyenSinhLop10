@@ -60,14 +60,29 @@ $insideModuleFolder = (bool)preg_match('~/modules/module[1-5]/~', $scriptName);
 $baseUrl = $insideModuleFolder ? '../../' : ($insideModules ? '../' : '');
 $siteName = 'Tuyển Sinh 10';
 $examName = 'Kỳ thi tuyển sinh vào lớp 10';
+$examLabel = static function (array $exam, bool $includeCode = false) use ($examName): string {
+    $year = (int)($exam['namTuyenSinh'] ?? 0);
+    if ($year === 0 && !empty($exam['ngayBatDau'])) {
+        $year = (int)date('Y', strtotime((string)$exam['ngayBatDau']));
+    }
+    if ($year === 0 && !empty($exam['tenKyThi']) && preg_match('/20\d{2}/', (string)$exam['tenKyThi'], $match)) {
+        $year = (int)$match[0];
+    }
+    $label = $examName . ($year > 0 ? ' năm ' . $year : '');
+    if ($includeCode && !empty($exam['maKyThi'])) {
+        $label .= ' (' . (string)$exam['maKyThi'] . ')';
+    }
+    return $label;
+};
 $admissionYear = null;
 $activeExamId = null;
 try {
-    $examQuery = getDatabaseConnection()->query("\n        SELECT maKyThi, tenKyThi, YEAR(ngayBatDau) AS namTuyenSinh\n        FROM KY_THI\n        ORDER BY CASE WHEN trangThai IN ('Đang xét tuyển', 'Đang diễn ra', 'Đang mở') THEN 0 ELSE 1 END,\n                 ngayBatDau DESC, maKyThi DESC\n        LIMIT 1\n    ");
+    $examQuery = getDatabaseConnection()->query("\n        SELECT maKyThi, tenKyThi, ngayBatDau, ngayKetThuc, YEAR(ngayBatDau) AS namTuyenSinh\n        FROM KY_THI\n        ORDER BY CASE\n                     WHEN DATE(ngayBatDau) >= CURRENT_DATE THEN 0\n                     WHEN trangThai IN ('Đang xét tuyển', 'Đang diễn ra', 'Đang mở')\n                          AND DATE(COALESCE(ngayKetThuc, ngayBatDau)) >= CURRENT_DATE THEN 1\n                     WHEN trangThai IN ('Đang xét tuyển', 'Đang diễn ra', 'Đang mở') THEN 2\n                     ELSE 3\n                 END,\n                 CASE WHEN DATE(ngayBatDau) >= CURRENT_DATE THEN ngayBatDau END ASC,\n                 ngayBatDau DESC, maKyThi DESC\n        LIMIT 1\n    ");
     $activeExam = $examQuery->fetch();
     if ($activeExam) {
         $activeExamId = $activeExam['maKyThi'];
         $admissionYear = (int)$activeExam['namTuyenSinh'];
+        $examName = $examLabel($activeExam);
     }
 } catch (Throwable $error) {
     // Giao diện vẫn tải được khi DB chưa sẵn sàng; backend nghiệp vụ sẽ báo lỗi kết nối cụ thể.

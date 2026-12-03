@@ -7,7 +7,7 @@
 -- HỆ THỐNG QUẢN LÝ TUYỂN SINH LỚP 10 - CSDL CHUẨN THEO ĐẶC TẢ MỤC 6
 -- Tương thích MySQL 8.0+ / MariaDB 10.4+ (XAMPP)
 -- ============================================================================
-CREATE DATABASE IF NOT EXISTS tuyen_sinh_10 CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE DATABASE IF NOT EXISTS tuyen_sinh_10 CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
 USE tuyen_sinh_10;
 
 SET FOREIGN_KEY_CHECKS = 0;
@@ -414,7 +414,7 @@ DROP PROCEDURE IF EXISTS sp_PheDuyetKetQuaTuyenSinh;
 DROP PROCEDURE IF EXISTS sp_XacNhanNhapHoc;
 DELIMITER //
 
-CREATE FUNCTION fn_TinhTongDiemXetTuyen(p_maHoSo VARCHAR(20), p_maHeXetTuyen VARCHAR(20))
+CREATE FUNCTION fn_TinhTongDiemXetTuyen(p_maHoSo VARCHAR(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci, p_maHeXetTuyen VARCHAR(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci)
 RETURNS DECIMAL(5,2)
 DETERMINISTIC
 READS SQL DATA
@@ -476,7 +476,7 @@ BEGIN
     RETURN v_tongDiem;
 END //
 
-CREATE FUNCTION fn_DemThiSinhTrungTuyen(p_maTruongTHPT VARCHAR(20), p_maKyThi VARCHAR(20))
+CREATE FUNCTION fn_DemThiSinhTrungTuyen(p_maTruongTHPT VARCHAR(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci, p_maKyThi VARCHAR(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci)
 RETURNS INT
 DETERMINISTIC
 READS SQL DATA
@@ -492,7 +492,7 @@ BEGIN
     RETURN v_soLuong;
 END //
 
-CREATE FUNCTION fn_DemNguyenVongTheoTruong(p_maTruongTHPT VARCHAR(20), p_maKyThi VARCHAR(20), p_thuTuUuTien INT)
+CREATE FUNCTION fn_DemNguyenVongTheoTruong(p_maTruongTHPT VARCHAR(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci, p_maKyThi VARCHAR(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci, p_thuTuUuTien INT)
 RETURNS INT
 DETERMINISTIC
 READS SQL DATA
@@ -508,7 +508,7 @@ BEGIN
     RETURN v_soLuong;
 END //
 
-CREATE FUNCTION fn_TinhTyLeNhapHoc(p_maTruongTHPT VARCHAR(20), p_maKyThi VARCHAR(20))
+CREATE FUNCTION fn_TinhTyLeNhapHoc(p_maTruongTHPT VARCHAR(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci, p_maKyThi VARCHAR(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci)
 RETURNS DECIMAL(5,2)
 DETERMINISTIC
 READS SQL DATA
@@ -539,8 +539,8 @@ END //
 -- 3. THIẾT KẾ PROCEDURE (MỤC 3.9 & 3.10 TRONG ĐẶC TẢ)
 -- ============================================================================
 CREATE PROCEDURE sp_PheDuyetKetQuaTuyenSinh(
-    IN p_maKyThi VARCHAR(20),
-    IN p_nguoiPheDuyet VARCHAR(20),
+    IN p_maKyThi VARCHAR(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci,
+    IN p_nguoiPheDuyet VARCHAR(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci,
     OUT p_soLuongPheDuyet INT
 )
 BEGIN
@@ -602,10 +602,10 @@ BEGIN
 END //
 
 CREATE PROCEDURE sp_XacNhanNhapHoc(
-    IN p_maHoSoNhapHoc VARCHAR(20),
-    IN p_maCanBo VARCHAR(20),
-    IN p_ghiChu VARCHAR(255),
-    OUT p_maXacNhan VARCHAR(20)
+    IN p_maHoSoNhapHoc VARCHAR(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci,
+    IN p_maCanBo VARCHAR(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci,
+    IN p_ghiChu VARCHAR(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci,
+    OUT p_maXacNhan VARCHAR(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci
 )
 BEGIN
     DECLARE v_ketQua VARCHAR(30);
