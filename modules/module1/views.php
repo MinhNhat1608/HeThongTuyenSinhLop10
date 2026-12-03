@@ -31,7 +31,6 @@ if (!in_array($uc, $validUcs, true)) {
 }
 
 $roleUcs = match ($currentRole) {
-    'VT_SO' => ['phan-bo', 'lap-ho-so'],
     'VT_SO' => ['phan-bo'],
     'VT_THCS' => ['lap-ho-so'],
     'VT_TS' => ['dang-ky-nv', 'cap-nhat-nv'],
@@ -39,7 +38,20 @@ $roleUcs = match ($currentRole) {
 };
 if (!in_array($uc, $roleUcs, true)) {
     http_response_code(403);
-    exit('<!doctype html><html lang="vi"><meta charset="utf-8"><title>Không có quyền</title><body style="font:16px Arial;padding:48px;color:#172b43"><h1>Không có quyền truy cập</h1><p>Chức năng này dành cho vai trò khác.</p><a href="' . htmlspecialchars($baseUrl) . 'modules/module1/index.php">Quay lại Module 1</a></body></html>');
+    $requiredRoleText = match ($uc) {
+        'phan-bo' => 'Cán bộ Sở GD&ĐT',
+        'lap-ho-so' => 'Cán bộ Trường THCS',
+        'dang-ky-nv', 'cap-nhat-nv' => 'Thí sinh',
+        default => 'vai trò khác',
+    };
+    require __DIR__ . '/../../includes/header.php';
+    echo '<div style="max-width:680px;margin:16px auto;background:#fff;border:1px solid #fecaca;border-radius:14px;padding:24px;box-shadow:0 2px 8px rgba(15,23,42,.04);">';
+    echo '<h2 style="margin:0 0 8px;color:#991b1b;">Không có quyền truy cập</h2>';
+    echo '<p style="margin:0 0 18px;color:#475569;line-height:1.5;">Tài khoản hiện tại không có quyền mở chức năng này. Chức năng này chỉ dành cho <strong>' . htmlspecialchars($requiredRoleText) . '</strong>.</p>';
+    echo '<a href="' . htmlspecialchars($baseUrl) . 'modules/module1/index.php" style="display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border-radius:8px;background:#1d5d90;color:#fff;font-weight:600;text-decoration:none;">&larr; Quay lại</a>';
+    echo '</div>';
+    require __DIR__ . '/../../includes/footer.php';
+    exit;
 }
 
 // Xử lý tải file mẫu Excel (.xlsx) và tải danh sách tài khoản (.csv) trước khi xuất HTML
