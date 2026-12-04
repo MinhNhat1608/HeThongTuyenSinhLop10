@@ -63,7 +63,7 @@ class XL_DiaDiemThi
         $this->db = $db;
     }
 
-    public function layDanhSachDiaDiemThi(string $tuKhoa = ''): array
+    public function layDanhSachDiaDiemThi(string $tuKhoa = '', string $maKyThi = ''): array
     {
         $sql = "
             SELECT dd.*,
@@ -72,26 +72,50 @@ class XL_DiaDiemThi
                    (
                        SELECT COUNT(*) FROM PHAN_BO_THI_SINH pb
                        JOIN PHONG_THI p2 ON p2.maPhong = pb.maPhong
+                       JOIN HO_SO_DU_THI hs2 ON hs2.maHoSo = pb.maHoSo
                        WHERE p2.maDiaDiem = dd.maDiaDiem
+                         AND (? = '' OR hs2.maKyThi = ?)
                    ) AS soThiSinhPhanBo,
                    (
                        SELECT COUNT(*) FROM PHAN_CONG_COI_THI pc
                        WHERE pc.maDiaDiem = dd.maDiaDiem
+                         AND (? = '' OR pc.maKyThi = ?)
                    ) AS soPhanCongCoiThi,
                    (
                        SELECT COUNT(*) FROM TUI_BAI_THI tb
                        JOIN PHONG_THI p3 ON p3.maPhong = tb.maPhong
                        WHERE p3.maDiaDiem = dd.maDiaDiem
+                         AND (? = '' OR tb.maKyThi = ?)
                    ) AS soTuiBaiThi
             FROM DIA_DIEM_THI dd
             LEFT JOIN PHONG_THI pt ON pt.maDiaDiem = dd.maDiaDiem
             WHERE 1=1
         ";
-        $params = [];
+        $params = [$maKyThi, $maKyThi, $maKyThi, $maKyThi, $maKyThi, $maKyThi];
+        if ($maKyThi !== '') {
+            $sql .= " AND (
+                EXISTS (
+                    SELECT 1 FROM PHAN_CONG_COI_THI pcx
+                    WHERE pcx.maDiaDiem = dd.maDiaDiem AND pcx.maKyThi = ?
+                )
+                OR EXISTS (
+                    SELECT 1 FROM PHAN_BO_THI_SINH pbx
+                    JOIN PHONG_THI ptx ON ptx.maPhong = pbx.maPhong
+                    JOIN HO_SO_DU_THI hsx ON hsx.maHoSo = pbx.maHoSo
+                    WHERE ptx.maDiaDiem = dd.maDiaDiem AND hsx.maKyThi = ?
+                )
+                OR EXISTS (
+                    SELECT 1 FROM TUI_BAI_THI tbx
+                    JOIN PHONG_THI ptx ON ptx.maPhong = tbx.maPhong
+                    WHERE ptx.maDiaDiem = dd.maDiaDiem AND tbx.maKyThi = ?
+                )
+            )";
+            array_push($params, $maKyThi, $maKyThi, $maKyThi);
+        }
         if ($tuKhoa !== '') {
             $sql .= ' AND (dd.maDiaDiem LIKE ? OR dd.tenDiaDiem LIKE ? OR dd.diaChi LIKE ?)';
             $like = '%' . $tuKhoa . '%';
-            $params = [$like, $like, $like];
+            array_push($params, $like, $like, $like);
         }
         $sql .= ' GROUP BY dd.maDiaDiem ORDER BY dd.maDiaDiem ASC';
         $stmt = $this->db->prepare($sql);
