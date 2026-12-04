@@ -357,9 +357,16 @@ $ucMeta = [
          ====================================================================== -->
     <?php if ($uc === 'dia-diem'):
         $tuKhoa = trim((string)($_GET['q'] ?? ''));
-        $dsDiaDiem = $ctrlDiaDiem->layDanhSachDiaDiemThi($tuKhoa);
+        $dsDiaDiem = $ctrlDiaDiem->layDanhSachDiaDiemThi($tuKhoa, $selectedKyThi);
         $ddPreview = $_SESSION['m2_dd_preview'] ?? [];
         $allPreviewValid = !empty($ddPreview) && count(array_filter($ddPreview, static fn($r) => !$r['hopLe'])) === 0;
+        $tenKyThiDiaDiem = $selectedKyThi;
+        foreach ($dsKyThi as $kyThiDiaDiem) {
+            if ($kyThiDiaDiem['maKyThi'] === $selectedKyThi) {
+                $tenKyThiDiaDiem = $kyThiDiaDiem['tenKyThi'];
+                break;
+            }
+        }
     ?>
 
         <?php if ($mode === 'add'): ?>
@@ -550,17 +557,28 @@ $ucMeta = [
 
         <div class="m2-panel">
             <div class="m2-panel-head">
-                <h3>Danh sách địa điểm thi (<?= count($dsDiaDiem) ?>)</h3>
-                <a href="?uc=dia-diem&mode=add" class="m2-btn m2-btn-primary">+ Thêm địa điểm thi (Excel)</a>
+                <h3>Địa điểm thi — <?= htmlspecialchars($tenKyThiDiaDiem ?: 'chưa có kỳ thi') ?> (<?= count($dsDiaDiem) ?>)</h3>
+                <a href="?uc=dia-diem&amp;mode=add&amp;maKyThi=<?= urlencode($selectedKyThi) ?>" class="m2-btn m2-btn-primary">+ Thêm địa điểm thi (Excel)</a>
             </div>
+            <p style="margin:0 0 14px;color:#64748b;">Chọn kỳ thi để xem số thí sinh, phân công coi thi và túi bài thi tương ứng tại từng địa điểm.</p>
             <form method="GET" class="m2-filter-row">
                 <input type="hidden" name="uc" value="dia-diem">
+                <div class="m2-field">
+                    <label for="dd_maKyThi">Kỳ thi</label>
+                    <select id="dd_maKyThi" name="maKyThi" class="m2-select" required>
+                        <?php foreach ($dsKyThi as $kt): ?>
+                            <option value="<?= htmlspecialchars($kt['maKyThi']) ?>" <?= $kt['maKyThi'] === $selectedKyThi ? 'selected' : '' ?>>
+                                <?= htmlspecialchars($kt['tenKyThi'] . ' (' . $kt['maKyThi'] . ')') ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
                 <div class="m2-field">
                     <label for="q_dd">Tìm kiếm mã, tên hoặc địa chỉ</label>
                     <input id="q_dd" name="q" class="m2-input" placeholder="Nhập từ khóa..." value="<?= htmlspecialchars($tuKhoa) ?>">
                 </div>
-                <button type="submit" class="m2-btn m2-btn-secondary">Tìm kiếm</button>
-                <?php if ($tuKhoa !== ''): ?><a href="?uc=dia-diem" class="m2-btn m2-btn-secondary">Xóa lọc</a><?php endif; ?>
+                <button type="submit" class="m2-btn m2-btn-secondary">Áp dụng</button>
+                <?php if ($tuKhoa !== ''): ?><a href="?uc=dia-diem&amp;maKyThi=<?= urlencode($selectedKyThi) ?>" class="m2-btn m2-btn-secondary">Xóa từ khóa</a><?php endif; ?>
             </form>
             <div class="m2-table-wrap">
                 <table class="m2-table">
@@ -593,9 +611,9 @@ $ucMeta = [
                                     </span>
                                 </td>
                                 <td style="white-space:nowrap;">
-                                    <a href="?uc=dia-diem&mode=rooms&id=<?= urlencode($dd['maDiaDiem']) ?>" class="m2-btn m2-btn-secondary m2-btn-sm">Phòng</a>
-                                    <a href="?uc=dia-diem&mode=edit&id=<?= urlencode($dd['maDiaDiem']) ?>" class="m2-btn m2-btn-primary m2-btn-sm">Cập nhật</a>
-                                    <a href="?uc=dia-diem&mode=delete&id=<?= urlencode($dd['maDiaDiem']) ?>" class="m2-btn m2-btn-danger m2-btn-sm">Xóa</a>
+                                    <a href="?uc=dia-diem&amp;mode=rooms&amp;id=<?= urlencode($dd['maDiaDiem']) ?>&amp;maKyThi=<?= urlencode($selectedKyThi) ?>" class="m2-btn m2-btn-secondary m2-btn-sm">Phòng</a>
+                                    <a href="?uc=dia-diem&amp;mode=edit&amp;id=<?= urlencode($dd['maDiaDiem']) ?>&amp;maKyThi=<?= urlencode($selectedKyThi) ?>" class="m2-btn m2-btn-primary m2-btn-sm">Cập nhật</a>
+                                    <a href="?uc=dia-diem&amp;mode=delete&amp;id=<?= urlencode($dd['maDiaDiem']) ?>&amp;maKyThi=<?= urlencode($selectedKyThi) ?>" class="m2-btn m2-btn-danger m2-btn-sm">Xóa</a>
                                 </td>
                             </tr>
                         <?php endforeach; endif; ?>
