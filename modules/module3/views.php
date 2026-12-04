@@ -110,46 +110,49 @@ if ($view === 'phach') {
         echo '<a class="m3-btn gray" href="?' . $h(http_build_query($filters)) . '">Hủy</a></div>';
     }
 } elseif ($view === 'nhansu') {
+    echo '<div class="m3-box"><form method="get" class="m3-row"><input type="hidden" name="tab" value="nhansu">';
+    echo '<label>Kỳ thi<br>' . $select('maKyThi', $kyThiList, 'maKyThi', 'tenHienThi', $maKyThi, '-- Chọn kỳ thi --', 'onchange="this.form.submit()"') . '</label>';
+    echo '</form></div>';
     echo '<div class="m3-box"><h3>Thêm cán bộ (CSV: MaCBCT,HoTen,DonVi,MaMon,VaiTro,TrinhDo)</h3>';
-    echo '<form method="post" enctype="multipart/form-data">' . $hidden(['tab' => 'nhansu', 'action' => 'upload_staff']);
+    echo '<form method="post" enctype="multipart/form-data">' . $hidden(['tab' => 'nhansu', 'maKyThi' => $maKyThi, 'action' => 'upload_staff']);
     echo '<input type="file" name="file_cbct" accept=".csv,.txt" required> <button class="m3-btn">Tải &amp; kiểm tra</button></form>';
     if ($staged) {
         echo '<h4>Xác nhận danh sách mới (' . count($staged) . ' người)</h4>';
         $table(['Mã CBCT', 'Họ tên', 'Đơn vị', 'Môn', 'Vai trò', 'Trình độ'], array_map('array_values', $staged));
-        echo '<form method="post" style="display:inline">' . $hidden(['tab' => 'nhansu', 'action' => 'save_staff', 'staff_json' => json_encode($staged)]);
-        echo '<button class="m3-btn">Lưu</button></form> <a class="m3-btn gray" href="?tab=nhansu">Hủy</a>';
+        echo '<form method="post" style="display:inline">' . $hidden(['tab' => 'nhansu', 'maKyThi' => $maKyThi, 'action' => 'save_staff', 'staff_json' => json_encode($staged)]);
+        echo '<button class="m3-btn">Lưu</button></form> <a class="m3-btn gray" href="?' . $h(http_build_query(['tab' => 'nhansu', 'maKyThi' => $maKyThi])) . '">Hủy</a>';
     }
     echo '</div>';
 
     foreach ($staffList as $s) {
         if ($s['maCBCT'] === $editId) {
             echo '<div class="m3-box"><h3>Cập nhật cán bộ ' . $h($s['maCBCT']) . '</h3><form method="post" class="m3-row">';
-            echo $hidden(['tab' => 'nhansu', 'action' => 'update_staff', 'maCBCT' => $s['maCBCT']]);
+            echo $hidden(['tab' => 'nhansu', 'maKyThi' => $maKyThi, 'action' => 'update_staff', 'maCBCT' => $s['maCBCT']]);
             foreach (['hoTen' => 'Họ tên', 'donVi' => 'Đơn vị', 'vaiTro' => 'Vai trò', 'trinhDo' => 'Trình độ'] as $k => $label) {
                 echo '<label>' . $h($label) . '<br><input type="text" name="' . $k . '" value="' . $h($s[$k]) . '"></label>';
             }
             echo '<label>Môn chấm<br>' . $select('maMon', $monList, 'maMon', 'tenMon', $s['maMon'], '-- Chọn môn --', 'required') . '</label>';
-            echo '<div><button class="m3-btn">Xác nhận</button> <a class="m3-btn gray" href="?tab=nhansu">Hủy</a></div></form></div>';
+            echo '<div><button class="m3-btn">Xác nhận</button> <a class="m3-btn gray" href="?' . $h(http_build_query(['tab' => 'nhansu', 'maKyThi' => $maKyThi])) . '">Hủy</a></div></form></div>';
         }
         if ($s['maCBCT'] === $detailId) {
             echo '<div class="m3-box"><h3>Chi tiết cán bộ</h3>';
-            $table(['Mã CBCT', 'Họ tên', 'Đơn vị', 'Môn', 'Vai trò', 'Trình độ', 'Trạng thái'],
-                [[$s['maCBCT'], $s['hoTen'], $s['donVi'], $s['tenMon'], $s['vaiTro'], $s['trinhDo'], $s['trangThai']]]);
+            $table(['Mã CBCT', 'Họ tên', 'Đơn vị', 'Môn', 'Vai trò', 'Trình độ', 'Trạng thái kỳ thi'],
+                [[$s['maCBCT'], $s['hoTen'], $s['donVi'], $s['tenMon'], $s['vaiTro'], $s['trinhDo'], $s['trangThaiKyThi']]]);
             echo '</div>';
         }
     }
 
-    echo '<div class="m3-box"><form method="get"><input type="hidden" name="tab" value="nhansu">';
+    echo '<div class="m3-box"><h3>Danh sách nhân sự theo kỳ thi</h3><form method="get" class="m3-row"><input type="hidden" name="tab" value="nhansu"><input type="hidden" name="maKyThi" value="' . $h($maKyThi) . '">';
     echo $select('mon', $monList, 'maMon', 'tenMon', $filterMon, '-- Tất cả môn --', 'onchange="this.form.submit()"') . '</form>';
     echo '<div class="m3-scroll"><table><thead><tr><th>Mã CBCT</th><th>Họ tên</th><th>Đơn vị</th><th>Môn chấm</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>';
-    if (!$staffList) echo '<tr><td colspan="6">Chưa có cán bộ chấm thi.</td></tr>';
+    if (!$staffList) echo '<tr><td colspan="6">Kỳ thi đang chọn chưa có cán bộ chấm thi. Nhân sự của kỳ khác được ẩn khỏi danh sách.</td></tr>';
     foreach ($staffList as $s) {
-        $q = ['tab' => 'nhansu', 'mon' => $filterMon];
-        echo '<tr><td>' . $h($s['maCBCT']) . '</td><td>' . $h($s['hoTen']) . '</td><td>' . $h($s['donVi']) . '</td><td>' . $h($s['tenMon']) . '</td><td>' . $h($s['trangThai']) . '</td><td>';
+        $q = ['tab' => 'nhansu', 'maKyThi' => $maKyThi, 'mon' => $filterMon];
+        echo '<tr><td>' . $h($s['maCBCT']) . '</td><td>' . $h($s['hoTen']) . '</td><td>' . $h($s['donVi']) . '</td><td>' . $h($s['tenMon']) . '</td><td>' . $h($s['trangThaiKyThi']) . '</td><td>';
         echo '<a class="m3-btn gray" href="?' . $h(http_build_query($q + ['detail' => $s['maCBCT']])) . '">Xem</a> ';
         echo '<a class="m3-btn" href="?' . $h(http_build_query($q + ['edit' => $s['maCBCT']])) . '">Sửa</a> ';
-        echo '<form method="post" style="display:inline" onsubmit="return confirm(\'Xóa cán bộ?\')">';
-        echo $hidden(['tab' => 'nhansu', 'action' => 'delete_staff', 'maCBCT' => $s['maCBCT']]);
+        echo '<form method="post" style="display:inline" onsubmit="return confirm(\'Gỡ cán bộ khỏi kỳ thi đang chọn?\')">';
+        echo $hidden(['tab' => 'nhansu', 'maKyThi' => $maKyThi, 'action' => 'delete_staff', 'maCBCT' => $s['maCBCT']]);
         echo '<button class="m3-btn red">Xóa</button></form></td></tr>';
     }
     echo '</tbody></table></div></div>';

@@ -49,10 +49,7 @@ if (isset($_GET['download_template'])) {
     } elseif ($tpl === 'hoi-dong-xlsx') {
         $bin = m2_build_simple_xlsx(
             ['Mã Hội đồng', 'Tên Hội đồng', 'Môn thi', 'Thời gian thành lập', 'Ghi chú'],
-            [
-                ['HD04', 'Hội đồng ra đề môn Toán bổ sung', 'Toán', '2027-03-10', 'Đợt bổ sung'],
-                ['HD05', 'Hội đồng ra đề môn Tiếng Anh đợt 2', 'MON_ANH', '2027-03-15', 'Chuẩn bị đề dự phòng'],
-            ]
+            []
         );
         header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
         header('Content-Disposition: attachment; filename="Mau_HoiDongRaDe.xlsx"');
@@ -64,8 +61,6 @@ if (isset($_GET['download_template'])) {
         echo "\xEF\xBB\xBF";
         $out = fopen('php://output', 'w');
         fputcsv($out, ['Mã Hội đồng', 'Tên Hội đồng', 'Môn thi', 'Thời gian thành lập', 'Ghi chú']);
-        fputcsv($out, ['HD04', 'Hội đồng ra đề môn Toán bổ sung', 'Toán', '2027-03-10', 'Đợt bổ sung']);
-        fputcsv($out, ['HD05', 'Hội đồng ra đề môn Tiếng Anh đợt 2', 'MON_ANH', '2027-03-15', 'Chuẩn bị đề dự phòng']);
         fclose($out);
         exit;
     }
@@ -118,6 +113,7 @@ if (!$dbError && $_SERVER['REQUEST_METHOD'] === 'POST') {
             $mode = 'add';
             $parsed = $ctrlDiaDiem->docFileDiaDiem($_FILES['excel_file'] ?? []);
             $_SESSION['m2_dd_preview'] = $parsed;
+            $_SESSION['m2_dd_preview_kythi'] = $selectedKyThi;
             $validCount = count(array_filter($parsed, static fn($r) => $r['hopLe']));
             if ($validCount === count($parsed)) {
                 $flashSuccess = "Đã đọc {$validCount} địa điểm thi từ file. Vui lòng kiểm tra thông tin và nhấn \"Lưu\".";
@@ -126,12 +122,18 @@ if (!$dbError && $_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         } elseif ($action === 'luu_dia_diem_excel') {
             $preview = $_SESSION['m2_dd_preview'] ?? [];
-            $saved = $ctrlDiaDiem->themDiaDiemTuDanhSach($preview, $currentUserId);
+            $previewKyThi = (string)($_SESSION['m2_dd_preview_kythi'] ?? '');
+            if ($previewKyThi === '' || $previewKyThi !== $selectedKyThi) {
+                throw new RuntimeException('Kỳ thi đã thay đổi sau khi đọc file. Vui lòng tải lại file theo đúng kỳ thi.');
+            }
+            $saved = $ctrlDiaDiem->themDiaDiemTuDanhSach($preview, $currentUserId, $previewKyThi);
             unset($_SESSION['m2_dd_preview']);
+            unset($_SESSION['m2_dd_preview_kythi']);
             $mode = 'list';
             $flashSuccess = "Thêm địa điểm thi thành công ({$saved} địa điểm mới).";
         } elseif ($action === 'huy_them_dia_diem') {
             unset($_SESSION['m2_dd_preview']);
+            unset($_SESSION['m2_dd_preview_kythi']);
             $mode = 'add';
             $flashSuccess = 'Đã hủy thao tác thêm địa điểm thi.';
         } elseif ($action === 'cap_nhat_dia_diem') {
@@ -195,7 +197,7 @@ if (!$dbError && $_SERVER['REQUEST_METHOD'] === 'POST') {
             $vaiTro = trim((string)($_POST['vaiTro'] ?? 'Cán bộ ra đề'));
             $mode = 'assign';
             $targetId = $maHD;
-            $ctrlHoiDong->phanCongCanBoRaDe($maHD, $maNS, $vaiTro, $currentUserId);
+            $ctrlHoiDong->phanCongCanBoRaDe($maHD, $maNS, $vaiTro, $currentUserId, $selectedKyThi);
             $flashSuccess = 'Phân công cán bộ ra đề thành công.';
         } elseif ($action === 'go_phan_cong_ra_de') {
             $maHD = trim((string)($_POST['maHoiDong'] ?? ''));
@@ -434,6 +436,7 @@ $ucMeta = [
                                 <input type="hidden" name="csrf" value="<?= htmlspecialchars($_SESSION['csrf']) ?>">
                                 <input type="hidden" name="uc" value="dia-diem">
                                 <input type="hidden" name="action" value="luu_dia_diem_excel">
+                                <input type="hidden" name="maKyThi" value="<?= htmlspecialchars($selectedKyThi) ?>">
                                 <button type="submit" class="m2-btn m2-btn-success">Lưu</button>
                             </form>
                         <?php endif; ?>
@@ -626,10 +629,10 @@ $ucMeta = [
          USE CASE 3: QUẢN LÝ HỘI ĐỒNG RA ĐỀ THI
          ====================================================================== -->
     <?php elseif ($uc === 'hoi-dong'):
-        $filterKyThi = $_GET['maKyThi'] ?? '';
+        $filterKyThi = $selectedKyThi;
         $dsHoiDong = $ctrlHoiDong->layDanhSachHoiDong($filterKyThi);
         $dsMonThi = $ctrlHoiDong->layDanhSachMonThi();
-        $dsNhanSuRaDe = $ctrlHoiDong->layDanhSachNhanSuRaDe();
+        $dsNhanSuRaDe = $ctrlHoiDong->layDanhSachNhanSuRaDe($filterKyThi);
         $hdPreview = $_SESSION['m2_hd_preview'] ?? [];
         $allHdValid = !empty($hdPreview) && count(array_filter($hdPreview, static fn($r) => !$r['hopLe'])) === 0;
     ?>
@@ -949,7 +952,7 @@ $ucMeta = [
          USE CASE 4: PHÂN CÔNG NHÂN SỰ COI THI
          ====================================================================== -->
     <?php elseif ($uc === 'phan-cong'):
-        $kyThiVaDiaDiem = $ctrlPhanCong->layDanhSachKyThiVaDiaDiem();
+        $kyThiVaDiaDiem = $ctrlPhanCong->layDanhSachKyThiVaDiaDiem($selectedKyThi);
         $dsDiaDiemPC = $kyThiVaDiaDiem['diaDiem'];
         $selectedDiaDiem = $_REQUEST['maDiaDiem'] ?? ($dsDiaDiemPC[0]['maDiaDiem'] ?? '');
         if ($dsDiaDiemPC && !in_array($selectedDiaDiem, array_column($dsDiaDiemPC, 'maDiaDiem'), true)) {

@@ -871,10 +871,10 @@ class Ctrl_CapNhat
              LEFT JOIN BAI_THI bt ON bt.maTuiBaiThi = t.maTuiBaiThi
              LEFT JOIN PHAN_BO_THI_SINH pb ON pb.maPhanBo = bt.maPhanBo
              LEFT JOIN HO_SO_DU_THI hs ON hs.maHoSo = pb.maHoSo
-             WHERE (? = '' OR COALESCE(t.maKyThi, hs.maKyThi) = ?)
+             WHERE t.maKyThi = ?
              ORDER BY dd.maDiaDiem ASC"
         );
-        $stmt->execute([$maKyThi, $maKyThi]);
+        $stmt->execute([$maKyThi]);
         return $stmt->fetchAll();
     }
 
@@ -892,10 +892,10 @@ class Ctrl_CapNhat
              LEFT JOIN PHAN_BO_THI_SINH pb ON pb.maPhanBo = bt.maPhanBo
              LEFT JOIN HO_SO_DU_THI hs ON hs.maHoSo = pb.maHoSo
              WHERE pt.maDiaDiem = ?
-               AND (? = '' OR COALESCE(t.maKyThi, hs.maKyThi) = ?)
+               AND t.maKyThi = ?
              ORDER BY FIELD(m.maMon, 'MON_TOAN', 'MON_VAN', 'MON_ANH', 'MON_CHUYEN'), m.tenMon"
         );
-        $stmt->execute([$maDiaDiem, $maKyThi, $maKyThi]);
+        $stmt->execute([$maDiaDiem, $maKyThi]);
         return $stmt->fetchAll();
     }
 
@@ -916,11 +916,11 @@ class Ctrl_CapNhat
              LEFT JOIN HO_SO_DU_THI hs ON hs.maHoSo = pb.maHoSo
              LEFT JOIN DIEM_THI dt ON dt.maBaiThi = bt.maBaiThi
              WHERE pt.maDiaDiem = ? AND t.maMon = ?
-               AND (? = '' OR COALESCE(t.maKyThi, hs.maKyThi) = ?)
+               AND t.maKyThi = ?
              GROUP BY t.maTuiBaiThi, t.maBi, t.trangThai, pt.tenPhong
              ORDER BY t.maTuiBaiThi ASC"
         );
-        $stmt->execute([$maDiaDiem, $maMon, $maKyThi, $maKyThi]);
+        $stmt->execute([$maDiaDiem, $maMon, $maKyThi]);
         return $stmt->fetchAll();
     }
 
@@ -1228,10 +1228,10 @@ class Ctrl_CapNhatDiemPhucKhao
              JOIN PHAN_BO_THI_SINH pb ON pb.maPhanBo = bt.maPhanBo
              JOIN HO_SO_DU_THI hs ON hs.maHoSo = pb.maHoSo
              JOIN DIEM_THI dt ON dt.maBaiThi = bt.maBaiThi
-             WHERE (? = '' OR COALESCE(t.maKyThi, hs.maKyThi) = ?)
+             WHERE t.maKyThi = ?
              ORDER BY dd.maDiaDiem ASC"
         );
-        $stmt->execute([$maKyThi, $maKyThi]);
+        $stmt->execute([$maKyThi]);
         return $stmt->fetchAll();
     }
 
@@ -1250,10 +1250,10 @@ class Ctrl_CapNhatDiemPhucKhao
              JOIN HO_SO_DU_THI hs ON hs.maHoSo = pb.maHoSo
              JOIN DIEM_THI dt ON dt.maBaiThi = bt.maBaiThi
              WHERE pt.maDiaDiem = ?
-               AND (? = '' OR COALESCE(t.maKyThi, hs.maKyThi) = ?)
+               AND t.maKyThi = ?
              ORDER BY FIELD(m.maMon, 'MON_TOAN', 'MON_VAN', 'MON_ANH', 'MON_CHUYEN'), m.tenMon"
         );
-        $stmt->execute([$maDiaDiem, $maKyThi, $maKyThi]);
+        $stmt->execute([$maDiaDiem, $maKyThi]);
         return $stmt->fetchAll();
     }
 
@@ -1274,11 +1274,11 @@ class Ctrl_CapNhatDiemPhucKhao
              JOIN DIEM_THI dt ON dt.maBaiThi = bt.maBaiThi
              LEFT JOIN DIEM_PHUC_KHAO dpk ON dpk.maDiemThi = dt.maDiemThi
              WHERE pt.maDiaDiem = ? AND t.maMon = ?
-               AND (? = '' OR COALESCE(t.maKyThi, hs.maKyThi) = ?)
+               AND t.maKyThi = ?
              GROUP BY t.maTuiBaiThi, t.maBi, pt.tenPhong
              ORDER BY t.maTuiBaiThi ASC"
         );
-        $stmt->execute([$maDiaDiem, $maMon, $maKyThi, $maKyThi]);
+        $stmt->execute([$maDiaDiem, $maMon, $maKyThi]);
         return $stmt->fetchAll();
     }
 
