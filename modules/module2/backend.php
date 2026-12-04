@@ -65,6 +65,9 @@ class XL_DiaDiemThi
 
     public function layDanhSachDiaDiemThi(string $tuKhoa = '', string $maKyThi = ''): array
     {
+        if ($maKyThi === '') {
+            return [];
+        }
         $sql = "
             SELECT dd.*,
                    COUNT(DISTINCT pt.maPhong) AS soPhongThucTe,
@@ -93,24 +96,11 @@ class XL_DiaDiemThi
         ";
         $params = [$maKyThi, $maKyThi, $maKyThi, $maKyThi, $maKyThi, $maKyThi];
         if ($maKyThi !== '') {
-            $sql .= " AND (
-                EXISTS (
-                    SELECT 1 FROM PHAN_CONG_COI_THI pcx
-                    WHERE pcx.maDiaDiem = dd.maDiaDiem AND pcx.maKyThi = ?
-                )
-                OR EXISTS (
-                    SELECT 1 FROM PHAN_BO_THI_SINH pbx
-                    JOIN PHONG_THI ptx ON ptx.maPhong = pbx.maPhong
-                    JOIN HO_SO_DU_THI hsx ON hsx.maHoSo = pbx.maHoSo
-                    WHERE ptx.maDiaDiem = dd.maDiaDiem AND hsx.maKyThi = ?
-                )
-                OR EXISTS (
-                    SELECT 1 FROM TUI_BAI_THI tbx
-                    JOIN PHONG_THI ptx ON ptx.maPhong = tbx.maPhong
-                    WHERE ptx.maDiaDiem = dd.maDiaDiem AND tbx.maKyThi = ?
-                )
+            $sql .= " AND EXISTS (
+                SELECT 1 FROM DIA_DIEM_KY_THI dkt
+                WHERE dkt.maDiaDiem = dd.maDiaDiem AND dkt.maKyThi = ?
             )";
-            array_push($params, $maKyThi, $maKyThi, $maKyThi);
+            $params[] = $maKyThi;
         }
         if ($tuKhoa !== '') {
             $sql .= ' AND (dd.maDiaDiem LIKE ? OR dd.tenDiaDiem LIKE ? OR dd.diaChi LIKE ?)';
@@ -243,8 +233,11 @@ class XL_DiaDiemThi
         return $errors;
     }
 
-    public function themDiaDiemTuDanhSach(array $rows, string $maNguoiDung): int
+    public function themDiaDiemTuDanhSach(array $rows, string $maNguoiDung, string $maKyThi): int
     {
+        if ($maKyThi === '') {
+            throw new RuntimeException('Vui lòng chọn kỳ thi trước khi thêm địa điểm.');
+        }
         if (empty($rows)) {
             throw new RuntimeException('Thông tin địa điểm thi không hợp lệ: danh sách trống.');
         }
@@ -273,12 +266,18 @@ class XL_DiaDiemThi
 
         $this->db->beginTransaction();
         try {
+            $stmtExam = $this->db->prepare('SELECT COUNT(*) FROM KY_THI WHERE maKyThi = ?');
+            $stmtExam->execute([$maKyThi]);
+            if ((int)$stmtExam->fetchColumn() !== 1) {
+                throw new RuntimeException('Kỳ thi được chọn không tồn tại.');
+            }
             $stmtDD = $this->db->prepare(
                 'INSERT INTO DIA_DIEM_THI (maDiaDiem, tenDiaDiem, diaChi, soPhongThi, sucChua, ghiChu) VALUES (?, ?, ?, ?, ?, ?)'
             );
             $stmtPT = $this->db->prepare(
                 'INSERT INTO PHONG_THI (maPhong, maDiaDiem, tenPhong, sucChua, trangThai) VALUES (?, ?, ?, ?, ?)'
             );
+            $stmtScope = $this->db->prepare('INSERT INTO DIA_DIEM_KY_THI (maDiaDiem, maKyThi) VALUES (?, ?)');
 
             $count = 0;
             foreach ($rows as $row) {
@@ -295,6 +294,7 @@ class XL_DiaDiemThi
                     $sucChua,
                     $ghiChu,
                 ]);
+                $stmtScope->execute([$maDD, $maKyThi]);
 
                 // Khởi tạo phòng thi mặc định theo quy định tối đa 24 thí sinh/phòng để phục vụ phân bổ ngay
                 if ($soPhong > 0 && $sucChua > 0) {
@@ -479,21 +479,30 @@ class XL_HoiDongRaDe
         return $this->db->query('SELECT maMon, tenMon FROM MON_THI ORDER BY maMon ASC')->fetchAll();
     }
 
-    public function layDanhSachNhanSuRaDe(): array
+    public function layDanhSachNhanSuRaDe(string $maKyThi): array
     {
-        return $this->db->query(
-            "SELECT * FROM NHAN_SU WHERE loaiNhanSu IN ('Cán bộ ra đề', 'Cả hai') ORDER BY hoTen ASC"
-        )->fetchAll();
+        $stmt = $this->db->prepare(
+            "SELECT ns.* FROM NHAN_SU ns
+             JOIN NHAN_SU_KY_THI nkt ON nkt.maNhanSu = ns.maNhanSu AND nkt.maKyThi = ?
+             WHERE ns.loaiNhanSu IN ('Cán bộ ra đề', 'Cả hai')
+               AND nkt.trangThai = 'Đang hoạt động'
+             ORDER BY ns.hoTen ASC"
+        );
+        $stmt->execute([$maKyThi]);
+        return $stmt->fetchAll();
     }
 
     public function layPhanCongTheoHoiDong(string $maHoiDong): array
     {
         $stmt = $this->db->prepare("
-            SELECT pc.maPhanCong, pc.maHoiDong, pc.maNhanSu, pc.vaiTro,
+            SELECT pc.maPhanCong, pc.maHoiDong, pc.maKyThi, pc.maNhanSu, pc.vaiTro,
                    ns.hoTen, ns.chuyenMon, ns.soDienThoai, ns.email
             FROM PHAN_CONG_RA_DE pc
+            JOIN HOI_DONG_RA_DE_THI hd ON hd.maHoiDong = pc.maHoiDong
             JOIN NHAN_SU ns ON ns.maNhanSu = pc.maNhanSu
-            WHERE pc.maHoiDong = ?
+            JOIN NHAN_SU_KY_THI nkt ON nkt.maNhanSu = ns.maNhanSu AND nkt.maKyThi = pc.maKyThi
+            WHERE pc.maKyThi = hd.maKyThi
+              AND pc.maHoiDong = ?
             ORDER BY CASE pc.vaiTro
                 WHEN 'Chủ tịch hội đồng' THEN 1
                 WHEN 'Phó chủ tịch' THEN 2
@@ -627,6 +636,9 @@ class XL_HoiDongRaDe
 
     public function themHoiDongTuDanhSach(array $rows, ?string $maKyThiDefault, string $maNguoiDung): int
     {
+        if (!$maKyThiDefault) {
+            throw new RuntimeException('Vui lòng chọn kỳ thi trước khi nhập Hội đồng ra đề.');
+        }
         if (empty($rows)) {
             throw new RuntimeException('Thông tin Hội đồng không hợp lệ: danh sách trống.');
         }
@@ -640,6 +652,9 @@ class XL_HoiDongRaDe
         foreach ($rows as $idx => $row) {
             $errs = $this->kiemTraThongTinHoiDong($row, false, $seen, $existingCodes, $monThiList);
             $kt = trim((string)($row['maKyThi'] ?? '')) ?: ($maKyThiDefault ?: '');
+            if ($kt === '') {
+                $errs[] = 'Mỗi Hội đồng phải thuộc một kỳ thi';
+            }
             if ($kt !== '' && !in_array($kt, $validExams, true)) {
                 $errs[] = "Kỳ thi {$kt} không tồn tại";
             }
@@ -660,7 +675,7 @@ class XL_HoiDongRaDe
             $count = 0;
             foreach ($rows as $row) {
                 $maHD = strtoupper(trim((string)$row['maHoiDong']));
-                $kt = trim((string)($row['maKyThi'] ?? '')) ?: ($maKyThiDefault ?: null);
+                $kt = trim((string)($row['maKyThi'] ?? '')) ?: $maKyThiDefault;
                 $ngay = m2_normalize_import_date((string)$row['thoiGianThanhLap']);
                 $ghiChu = trim((string)($row['ghiChu'] ?? '')) ?: null;
 
@@ -706,7 +721,10 @@ class XL_HoiDongRaDe
         }
 
         $ngay = m2_normalize_import_date((string)$data['thoiGianThanhLap']);
-        $maKyThi = trim((string)($data['maKyThi'] ?? '')) ?: null;
+        $maKyThi = trim((string)($data['maKyThi'] ?? ''));
+        if ($maKyThi === '') {
+            throw new RuntimeException('Hội đồng ra đề phải thuộc một kỳ thi.');
+        }
 
         $this->db->beginTransaction();
         try {
@@ -777,9 +795,10 @@ class XL_HoiDongRaDe
         }
     }
 
-    public function phanCongCanBoRaDe(string $maHoiDong, string $maNhanSu, string $vaiTro, string $maNguoiDung): void
+    public function phanCongCanBoRaDe(string $maHoiDong, string $maNhanSu, string $vaiTro, string $maNguoiDung, string $maKyThi): void
     {
-        if (!$this->layThongTinHoiDong($maHoiDong)) {
+        $hoiDong = $this->layThongTinHoiDong($maHoiDong);
+        if (!$hoiDong || ($hoiDong['maKyThi'] ?? '') !== $maKyThi) {
             throw new RuntimeException('Hội đồng Ra đề thi không tồn tại.');
         }
         $allowedRoles = ['Chủ tịch hội đồng', 'Phó chủ tịch', 'Cán bộ ra đề', 'Thư ký'];
@@ -787,8 +806,11 @@ class XL_HoiDongRaDe
             throw new RuntimeException('Vai trò phân công không hợp lệ.');
         }
 
-        $stmtNS = $this->db->prepare("SELECT * FROM NHAN_SU WHERE maNhanSu = ? AND loaiNhanSu IN ('Cán bộ ra đề', 'Cả hai') LIMIT 1");
-        $stmtNS->execute([$maNhanSu]);
+        $stmtNS = $this->db->prepare("SELECT ns.* FROM NHAN_SU ns
+            JOIN NHAN_SU_KY_THI nkt ON nkt.maNhanSu = ns.maNhanSu AND nkt.maKyThi = ?
+            WHERE ns.maNhanSu = ? AND ns.loaiNhanSu IN ('Cán bộ ra đề', 'Cả hai')
+              AND nkt.trangThai = 'Đang hoạt động' LIMIT 1");
+        $stmtNS->execute([$maKyThi, $maNhanSu]);
         if (!$stmtNS->fetch()) {
             throw new RuntimeException('Cán bộ ra đề không tồn tại hoặc không thuộc nhóm cán bộ ra đề.');
         }
@@ -802,8 +824,8 @@ class XL_HoiDongRaDe
         $maPC = generateModule2Id('PCRD', 12);
         $this->db->beginTransaction();
         try {
-            $stmt = $this->db->prepare('INSERT INTO PHAN_CONG_RA_DE (maPhanCong, maHoiDong, maNhanSu, vaiTro) VALUES (?, ?, ?, ?)');
-            $stmt->execute([$maPC, $maHoiDong, $maNhanSu, $vaiTro]);
+            $stmt = $this->db->prepare('INSERT INTO PHAN_CONG_RA_DE (maPhanCong, maHoiDong, maKyThi, maNhanSu, vaiTro) VALUES (?, ?, ?, ?, ?)');
+            $stmt->execute([$maPC, $maHoiDong, $maKyThi, $maNhanSu, $vaiTro]);
 
             logModule2Audit(
                 $this->db,
@@ -863,12 +885,16 @@ class XL_PhanCongNhanSu
         $this->db = $db;
     }
 
-    public function layDanhSachKyThiVaDiaDiem(): array
+    public function layDanhSachKyThiVaDiaDiem(string $maKyThi): array
     {
         $kyThi = $this->db->query(
             "SELECT * FROM KY_THI ORDER BY CASE WHEN trangThai = 'Đang chuẩn bị' THEN 0 WHEN trangThai IN ('Đang diễn ra','Đang xét tuyển') THEN 1 ELSE 2 END, ngayBatDau DESC, maKyThi DESC"
         )->fetchAll();
-        $diaDiem = $this->db->query('SELECT * FROM DIA_DIEM_THI ORDER BY maDiaDiem ASC')->fetchAll();
+        $stmt = $this->db->prepare('SELECT dd.* FROM DIA_DIEM_THI dd
+            JOIN DIA_DIEM_KY_THI dkt ON dkt.maDiaDiem = dd.maDiaDiem
+            WHERE dkt.maKyThi = ? ORDER BY dd.maDiaDiem ASC');
+        $stmt->execute([$maKyThi]);
+        $diaDiem = $stmt->fetchAll();
         return ['kyThi' => $kyThi, 'diaDiem' => $diaDiem];
     }
 
@@ -893,11 +919,12 @@ class XL_PhanCongNhanSu
             LEFT JOIN PHAN_CONG_COI_THI pc
                    ON pc.maPhong = pt.maPhong AND pc.maCaThi = ? AND pc.maKyThi = ?
             LEFT JOIN NHAN_SU ns ON ns.maNhanSu = pc.maNhanSu
+            JOIN DIA_DIEM_KY_THI dkt ON dkt.maDiaDiem = pt.maDiaDiem AND dkt.maKyThi = ?
             WHERE pt.maDiaDiem = ?
             GROUP BY pt.maPhong
             ORDER BY pt.maPhong ASC
         ");
-        $stmtPhong->execute([$maCaThi, $maKyThi, $maDiaDiem]);
+        $stmtPhong->execute([$maCaThi, $maKyThi, $maKyThi, $maDiaDiem]);
         $allRooms = $stmtPhong->fetchAll();
 
         $phongChuaPhanCong = array_values(array_filter(
@@ -908,14 +935,16 @@ class XL_PhanCongNhanSu
         $stmtGT = $this->db->prepare("
             SELECT ns.*
             FROM NHAN_SU ns
+            JOIN NHAN_SU_KY_THI nkt ON nkt.maNhanSu = ns.maNhanSu AND nkt.maKyThi = ?
             WHERE ns.loaiNhanSu IN ('Giám thị', 'Cả hai')
+              AND nkt.trangThai = 'Đang hoạt động'
               AND NOT EXISTS (
                   SELECT 1 FROM PHAN_CONG_COI_THI pc
-                  WHERE pc.maCaThi = ? AND pc.maNhanSu = ns.maNhanSu
+                  WHERE pc.maKyThi = ? AND pc.maCaThi = ? AND pc.maNhanSu = ns.maNhanSu
               )
             ORDER BY ns.hoTen ASC
         ");
-        $stmtGT->execute([$maCaThi]);
+        $stmtGT->execute([$maKyThi, $maKyThi, $maCaThi]);
         $giamThiChuaPhanCong = $stmtGT->fetchAll();
 
         return [
@@ -930,8 +959,10 @@ class XL_PhanCongNhanSu
      */
     public function kiemTraVaGhiNhanTamThoi(string $maKyThi, string $maDiaDiem, string $maCaThi, array $selections): array
     {
-        $stmtDD = $this->db->prepare('SELECT tenDiaDiem FROM DIA_DIEM_THI WHERE maDiaDiem = ? LIMIT 1');
-        $stmtDD->execute([$maDiaDiem]);
+        $stmtDD = $this->db->prepare('SELECT dd.tenDiaDiem FROM DIA_DIEM_THI dd
+            JOIN DIA_DIEM_KY_THI dkt ON dkt.maDiaDiem = dd.maDiaDiem AND dkt.maKyThi = ?
+            WHERE dd.maDiaDiem = ? LIMIT 1');
+        $stmtDD->execute([$maKyThi, $maDiaDiem]);
         $tenDiaDiem = $stmtDD->fetchColumn();
         if (!$tenDiaDiem) {
             throw new RuntimeException('Địa điểm thi không tồn tại.');
@@ -954,14 +985,18 @@ class XL_PhanCongNhanSu
             $roomMap[$r['maPhong']] = $r['tenPhong'];
         }
 
-        $allStaff = $this->db->query("SELECT maNhanSu, hoTen FROM NHAN_SU WHERE loaiNhanSu IN ('Giám thị', 'Cả hai')")->fetchAll();
+        $stmtStaff = $this->db->prepare("SELECT ns.maNhanSu, ns.hoTen FROM NHAN_SU ns
+            JOIN NHAN_SU_KY_THI nkt ON nkt.maNhanSu = ns.maNhanSu AND nkt.maKyThi = ?
+            WHERE ns.loaiNhanSu IN ('Giám thị', 'Cả hai') AND nkt.trangThai = 'Đang hoạt động'");
+        $stmtStaff->execute([$maKyThi]);
+        $allStaff = $stmtStaff->fetchAll();
         $staffMap = [];
         foreach ($allStaff as $s) {
             $staffMap[$s['maNhanSu']] = $s['hoTen'];
         }
 
-        $stmtAssigned = $this->db->prepare('SELECT maNhanSu FROM PHAN_CONG_COI_THI WHERE maCaThi = ?');
-        $stmtAssigned->execute([$maCaThi]);
+        $stmtAssigned = $this->db->prepare('SELECT maNhanSu FROM PHAN_CONG_COI_THI WHERE maKyThi = ? AND maCaThi = ?');
+        $stmtAssigned->execute([$maKyThi, $maCaThi]);
         $alreadyAssignedInSession = $stmtAssigned->fetchAll(PDO::FETCH_COLUMN);
 
         $chosenInBatch = [];
@@ -1093,9 +1128,11 @@ class XL_PhanCongNhanSu
                    MAX(CASE WHEN pc.vaiTro = 'Giám thị 2' THEN ns.hoTen END) AS tenGT2
             FROM PHAN_CONG_COI_THI pc
             JOIN DIA_DIEM_THI dd ON dd.maDiaDiem = pc.maDiaDiem
+            JOIN DIA_DIEM_KY_THI dkt ON dkt.maDiaDiem = dd.maDiaDiem AND dkt.maKyThi = pc.maKyThi
             JOIN CA_THI ca ON ca.maCaThi = pc.maCaThi
             JOIN PHONG_THI pt ON pt.maPhong = pc.maPhong
             JOIN NHAN_SU ns ON ns.maNhanSu = pc.maNhanSu
+            JOIN NHAN_SU_KY_THI nkt ON nkt.maNhanSu = ns.maNhanSu AND nkt.maKyThi = pc.maKyThi
             WHERE 1=1
         ";
         $params = [];
@@ -1202,6 +1239,7 @@ class XL_PhanBoThiSinh
                    COALESCE(SUM(COALESCE(used.soDaXep, 0)), 0) AS daSuDung,
                    COALESCE(SUM(GREATEST(0, pt.sucChua - COALESCE(used.soDaXep, 0))), 0) AS choConTrong
             FROM DIA_DIEM_THI dd
+            JOIN DIA_DIEM_KY_THI dkt ON dkt.maDiaDiem = dd.maDiaDiem AND dkt.maKyThi = ?
             JOIN PHONG_THI pt ON pt.maDiaDiem = dd.maDiaDiem AND pt.trangThai = 'Sẵn sàng'
             LEFT JOIN (
                 SELECT pb.maPhong, COUNT(*) AS soDaXep
@@ -1213,7 +1251,7 @@ class XL_PhanBoThiSinh
             GROUP BY dd.maDiaDiem, dd.tenDiaDiem, dd.diaChi
             ORDER BY dd.maDiaDiem ASC
         ");
-        $stmt->execute([$maKyThi]);
+        $stmt->execute([$maKyThi, $maKyThi]);
         return $stmt->fetchAll();
     }
 
@@ -1264,6 +1302,7 @@ class XL_PhanBoThiSinh
                    GREATEST(0, pt.sucChua - COALESCE(used.soDaXep, 0)) AS conTrong
             FROM PHONG_THI pt
             JOIN DIA_DIEM_THI dd ON dd.maDiaDiem = pt.maDiaDiem
+            JOIN DIA_DIEM_KY_THI dkt ON dkt.maDiaDiem = dd.maDiaDiem AND dkt.maKyThi = ?
             LEFT JOIN (
                 SELECT pb.maPhong, COUNT(*) AS soDaXep
                 FROM PHAN_BO_THI_SINH pb
@@ -1275,7 +1314,7 @@ class XL_PhanBoThiSinh
             HAVING conTrong > 0
             ORDER BY dd.maDiaDiem ASC, pt.maPhong ASC
         ");
-        $stmtRooms->execute([$maKyThi]);
+        $stmtRooms->execute([$maKyThi, $maKyThi]);
         $rooms = $stmtRooms->fetchAll();
 
         $totalCapacity = array_sum(array_map(static fn($r) => (int)$r['conTrong'], $rooms));
@@ -1284,11 +1323,27 @@ class XL_PhanBoThiSinh
         }
 
         // Xác định tiền tố và thứ tự SBD tiếp theo để đảm bảo duy nhất toàn kỳ thi
-        $existingSbds = $this->db->query('SELECT soBaoDanh FROM PHAN_BO_THI_SINH')->fetchAll(PDO::FETCH_COLUMN);
-        $prefixDigits = '02';
-        if (preg_match('/(\d{2})$/', $maKyThi, $m)) {
-            $prefixDigits = $m[1] === '26' ? '02' : $m[1];
+        $stmtExamSbds = $this->db->prepare('SELECT pb.soBaoDanh
+            FROM PHAN_BO_THI_SINH pb
+            JOIN HO_SO_DU_THI hs ON hs.maHoSo = pb.maHoSo
+            WHERE hs.maKyThi = ?');
+        $stmtExamSbds->execute([$maKyThi]);
+        $examSbds = $stmtExamSbds->fetchAll(PDO::FETCH_COLUMN);
+        $prefixCounts = [];
+        foreach ($examSbds as $examSbd) {
+            if (preg_match('/^(\d{2})/', (string)$examSbd, $prefixMatch)) {
+                $prefixCounts[$prefixMatch[1]] = ($prefixCounts[$prefixMatch[1]] ?? 0) + 1;
+            }
         }
+        if ($prefixCounts) {
+            uksort($prefixCounts, static fn($a, $b) => ($prefixCounts[$b] <=> $prefixCounts[$a]) ?: strcmp($a, $b));
+            $prefixDigits = (string)array_key_first($prefixCounts);
+        } else {
+            $stmtExamYear = $this->db->prepare("SELECT DATE_FORMAT(ngayBatDau, '%y') FROM KY_THI WHERE maKyThi = ?");
+            $stmtExamYear->execute([$maKyThi]);
+            $prefixDigits = (string)($stmtExamYear->fetchColumn() ?: '00');
+        }
+        $existingSbds = $this->db->query('SELECT soBaoDanh FROM PHAN_BO_THI_SINH')->fetchAll(PDO::FETCH_COLUMN);
         $nextSeq = 1;
         foreach ($existingSbds as $sbd) {
             if (strpos((string)$sbd, $prefixDigits) === 0 && ctype_digit((string)$sbd)) {
@@ -1357,7 +1412,9 @@ class XL_PhanBoThiSinh
                     JOIN HO_SO_DU_THI hs ON hs.maHoSo = pb.maHoSo
                     WHERE pb.maPhong = pt.maPhong AND hs.maKyThi = ?
                 ), 0) AS conTrong
-                FROM PHONG_THI pt WHERE pt.maPhong = ? FOR UPDATE
+                FROM PHONG_THI pt
+                JOIN DIA_DIEM_KY_THI dkt ON dkt.maDiaDiem = pt.maDiaDiem AND dkt.maKyThi = ?
+                WHERE pt.maPhong = ? FOR UPDATE
             ");
             $stmtIns = $this->db->prepare(
                 'INSERT INTO PHAN_BO_THI_SINH (maPhanBo, maHoSo, maPhong, soBaoDanh, trangThai) VALUES (?, ?, ?, ?, ?)'
@@ -1379,7 +1436,7 @@ class XL_PhanBoThiSinh
                 LEFT JOIN BAI_THI bt ON bt.maTuiBaiThi = t.maTuiBaiThi
                 LEFT JOIN PHAN_BO_THI_SINH pb ON pb.maPhanBo = bt.maPhanBo
                 LEFT JOIN HO_SO_DU_THI hs ON hs.maHoSo = pb.maHoSo
-                WHERE t.maPhong = ? AND t.maMon = ? AND COALESCE(t.maKyThi, hs.maKyThi) = ?
+                WHERE t.maPhong = ? AND t.maMon = ? AND t.maKyThi = ?
                 LIMIT 1
             ");
             $stmtInsTui = $this->db->prepare(
@@ -1400,7 +1457,7 @@ class XL_PhanBoThiSinh
                 if ((int)$stmtCheckSBD->fetchColumn() > 0) {
                     throw new RuntimeException("Số báo danh {$row['soBaoDanh']} bị trùng.");
                 }
-                $stmtCheckRoomCap->execute([$maKyThi, $row['maPhong']]);
+                $stmtCheckRoomCap->execute([$maKyThi, $maKyThi, $row['maPhong']]);
                 $conTrong = (int)$stmtCheckRoomCap->fetchColumn();
                 if ($conTrong <= 0) {
                     throw new RuntimeException("Phòng {$row['tenPhong']} đã hết chỗ trống.");
@@ -1461,6 +1518,7 @@ class XL_PhanBoThiSinh
             JOIN TRUONG_THCS tr ON tr.maTruongTHCS = ts.maTruongTHCS
             JOIN PHONG_THI pt ON pt.maPhong = pb.maPhong
             JOIN DIA_DIEM_THI dd ON dd.maDiaDiem = pt.maDiaDiem
+            JOIN DIA_DIEM_KY_THI dkt ON dkt.maDiaDiem = dd.maDiaDiem AND dkt.maKyThi = hs.maKyThi
             WHERE hs.maKyThi = ?
         ";
         $params = [$maKyThi];

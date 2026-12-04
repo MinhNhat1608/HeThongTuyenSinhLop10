@@ -84,7 +84,7 @@ function m3CheckPhach(PDO $db, string $maKyThi, array $baiThi, array $input): ar
         LEFT JOIN BAI_THI bt ON bt.maTuiBaiThi = t.maTuiBaiThi
         LEFT JOIN PHAN_BO_THI_SINH pb ON pb.maPhanBo = bt.maPhanBo
         LEFT JOIN HO_SO_DU_THI hs ON hs.maHoSo = pb.maHoSo
-        WHERE t.maBi <> '' AND COALESCE(t.maKyThi, hs.maKyThi) = ?", [$maKyThi]) as $r) {
+        WHERE t.maBi <> '' AND t.maKyThi = ?", [$maKyThi]) as $r) {
         if (!in_array($r['maTuiBaiThi'], $tuiIds, true)) $usedBi[strtoupper($r['maBi'])] = true;
     }
 
@@ -146,18 +146,37 @@ function m3SavePhach(PDO $db, array $checked): void
 // ---------------- Nhân sự chấm thi ----------------
 
 /** Trả về danh sách lỗi của một danh sách cán bộ mới. */
-function m3CheckStaff(PDO $db, array $items): array
+function m3CheckStaff(PDO $db, array $items, string $maKyThi): array
 {
+    if ($maKyThi === '') return ['Vui lòng chọn kỳ thi trước khi thêm cán bộ chấm thi.'];
     $mon = array_column(m3Query($db, "SELECT maMon FROM MON_THI"), 'maMon');
+    $existing = [];
+    foreach (m3Query($db, "SELECT maCBCT, hoTen, donVi, maMon, vaiTro, trinhDo FROM CAN_BO_CHAM_THI") as $r) {
+        $existing[strtoupper($r['maCBCT'])] = $r;
+    }
+    $scoped = [];
+    foreach (m3Query($db, "SELECT maCBCT FROM CAN_BO_CHAM_THI_KY_THI WHERE maKyThi = ?", [$maKyThi]) as $r) {
+        $scoped[strtoupper($r['maCBCT'])] = true;
+    }
     $seen = [];
-    foreach (m3Query($db, "SELECT maCBCT FROM CAN_BO_CHAM_THI") as $r) $seen[strtoupper($r['maCBCT'])] = true;
     $errors = [];
     foreach ($items as $i => $it) {
         $label = 'Cán bộ thứ ' . ($i + 1) . ' (' . $it['maCBCT'] . ')';
         if (!preg_match('/^[A-Za-z0-9_-]{1,10}$/', $it['maCBCT'])) $errors[] = "$label: mã CBCT phải gồm 1-10 chữ/số.";
-        elseif (isset($seen[strtoupper($it['maCBCT'])])) $errors[] = "$label: mã CBCT đã tồn tại.";
+        elseif (isset($seen[strtoupper($it['maCBCT'])])) $errors[] = "$label: mã CBCT bị lặp trong file.";
+        elseif (isset($scoped[strtoupper($it['maCBCT'])])) $errors[] = "$label: cán bộ đã thuộc kỳ thi đang chọn.";
         if ($it['hoTen'] === '' || $it['donVi'] === '') $errors[] = "$label: thiếu họ tên hoặc đơn vị.";
         if (!in_array($it['maMon'], $mon, true)) $errors[] = "$label: mã môn \"{$it['maMon']}\" không có trong MON_THI.";
+        $key = strtoupper($it['maCBCT']);
+        if (isset($existing[$key])) {
+            $old = $existing[$key];
+            foreach (['hoTen', 'donVi', 'maMon', 'vaiTro', 'trinhDo'] as $field) {
+                if (trim((string)$old[$field]) !== trim((string)$it[$field])) {
+                    $errors[] = "$label: mã này đã có hồ sơ cán bộ khác thông tin.";
+                    break;
+                }
+            }
+        }
         $seen[strtoupper($it['maCBCT'])] = true;
     }
     return $errors;
@@ -175,13 +194,29 @@ function m3StaffItem(array $c): array
     return $item;
 }
 
-function m3SaveStaff(PDO $db, array $items): void
+function m3SaveStaff(PDO $db, array $items, string $maKyThi): void
 {
+    if ($maKyThi === '') throw new RuntimeException('Vui lòng chọn kỳ thi trước khi lưu cán bộ chấm thi.');
     $db->beginTransaction();
     try {
         $ins = $db->prepare("INSERT INTO CAN_BO_CHAM_THI (maCBCT, hoTen, donVi, maMon, vaiTro, trinhDo, trangThai)
                              VALUES (?, ?, ?, ?, ?, ?, 'Khả dụng')");
-        foreach ($items as $it) $ins->execute(array_values($it));
+        $find = $db->prepare("SELECT maCBCT, hoTen, donVi, maMon, vaiTro, trinhDo FROM CAN_BO_CHAM_THI WHERE maCBCT = ? LIMIT 1");
+        $scope = $db->prepare("INSERT INTO CAN_BO_CHAM_THI_KY_THI (maCBCT, maKyThi, trangThai) VALUES (?, ?, 'Khả dụng')");
+        foreach ($items as $it) {
+            $find->execute([$it['maCBCT']]);
+            $existing = $find->fetch(PDO::FETCH_ASSOC);
+            if (!$existing) {
+                $ins->execute(array_values($it));
+            } else {
+                foreach (['hoTen', 'donVi', 'maMon', 'vaiTro', 'trinhDo'] as $field) {
+                    if (trim((string)$existing[$field]) !== trim((string)$it[$field])) {
+                        throw new RuntimeException('Thông tin cán bộ đã thay đổi. Vui lòng tải file lại trước khi lưu.');
+                    }
+                }
+            }
+            $scope->execute([$it['maCBCT'], $maKyThi]);
+        }
         $db->commit();
     } catch (Throwable $e) {
         $db->rollBack();
@@ -189,9 +224,21 @@ function m3SaveStaff(PDO $db, array $items): void
     }
 }
 
-function m3IsAssigned(PDO $db, string $maCBCT): bool
+function m3IsAssigned(PDO $db, string $maCBCT, string $maKyThi = ''): bool
 {
-    return (bool)m3Query($db, "SELECT 1 FROM PHAN_CONG_CHAM_THI WHERE maCBCT1 = ? OR maCBCT2 = ?", [$maCBCT, $maCBCT]);
+    if ($maKyThi === '') {
+        return (bool)m3Query($db, "SELECT 1 FROM PHAN_CONG_CHAM_THI WHERE maCBCT1 = ? OR maCBCT2 = ?", [$maCBCT, $maCBCT]);
+    }
+    return (bool)m3Query($db, "
+        SELECT 1
+        FROM PHAN_CONG_CHAM_THI pc
+        JOIN TUI_BAI_THI t ON t.maTuiBaiThi=pc.maTuiBaiThi
+        LEFT JOIN BAI_THI bt ON bt.maTuiBaiThi=t.maTuiBaiThi
+        LEFT JOIN PHAN_BO_THI_SINH pb ON pb.maPhanBo=bt.maPhanBo
+        LEFT JOIN HO_SO_DU_THI hs ON hs.maHoSo=pb.maHoSo
+        WHERE (pc.maCBCT1=? OR pc.maCBCT2=?)
+          AND t.maKyThi = ?
+        LIMIT 1", [$maCBCT, $maCBCT, $maKyThi]);
 }
 
 // ---------------- Phân công chấm thi ----------------
@@ -212,12 +259,16 @@ function m3Draft(PDO $db, string $mon, string $maKyThi): array
         LEFT JOIN BAI_THI bt ON bt.maTuiBaiThi = t.maTuiBaiThi
         LEFT JOIN PHAN_BO_THI_SINH pb ON pb.maPhanBo = bt.maPhanBo
         LEFT JOIN HO_SO_DU_THI hs ON hs.maHoSo = pb.maHoSo
-        WHERE COALESCE(t.maKyThi, hs.maKyThi) = ?
+        WHERE t.maKyThi = ?
           AND t.maMon = ?
           AND pc.maTuiBaiThi IS NULL
         ORDER BY t.maTuiBaiThi", [$maKyThi, $mon]);
     if (!$tui) throw new RuntimeException('Môn này trong kỳ thi đang chọn không còn túi bài thi nào cần phân công.');
-    $cb = m3Query($db, "SELECT maCBCT, hoTen FROM CAN_BO_CHAM_THI WHERE maMon = ? AND trangThai = 'Khả dụng' ORDER BY maCBCT", [$mon]);
+    $cb = m3Query($db, "SELECT cb.maCBCT, cb.hoTen
+        FROM CAN_BO_CHAM_THI cb
+        JOIN CAN_BO_CHAM_THI_KY_THI scope ON scope.maCBCT=cb.maCBCT
+        WHERE cb.maMon = ? AND scope.maKyThi = ? AND scope.trangThai = 'Khả dụng'
+        ORDER BY cb.maCBCT", [$mon, $maKyThi]);
     $need = count($tui) * 2;
     if (count($cb) < $need) {
         throw new RuntimeException("Không đủ cán bộ chấm thi: cần $need người khả dụng, hiện có " . count($cb) . '.');
@@ -229,15 +280,15 @@ function m3Draft(PDO $db, string $mon, string $maKyThi): array
     return $draft;
 }
 
-function m3SaveAssign(PDO $db, array $draft, string $actor): void
+function m3SaveAssign(PDO $db, array $draft, string $actor, string $maKyThi): void
 {
     $db->beginTransaction();
     try {
         $ins = $db->prepare("INSERT INTO PHAN_CONG_CHAM_THI (maTuiBaiThi, maCBCT1, maCBCT2, nguoiThucHien) VALUES (?, ?, ?, ?)");
-        $upd = $db->prepare("UPDATE CAN_BO_CHAM_THI SET trangThai = 'Đã phân công' WHERE maCBCT IN (?, ?)");
+        $upd = $db->prepare("UPDATE CAN_BO_CHAM_THI_KY_THI SET trangThai = 'Đã phân công' WHERE maKyThi = ? AND maCBCT IN (?, ?)");
         foreach ($draft as $d) {
             $ins->execute([$d['maTuiBaiThi'], $d['cb1']['maCBCT'], $d['cb2']['maCBCT'], $actor]);
-            $upd->execute([$d['cb1']['maCBCT'], $d['cb2']['maCBCT']]);
+            $upd->execute([$maKyThi, $d['cb1']['maCBCT'], $d['cb2']['maCBCT']]);
         }
         $db->commit();
     } catch (Throwable $e) {
@@ -330,15 +381,15 @@ try {
                 $items[] = m3StaffItem($c);
             }
             if (!$items) throw new RuntimeException('File không có dữ liệu.');
-            $errors = m3CheckStaff($db, $items);
+            $errors = m3CheckStaff($db, $items, $maKyThi);
             if (!$errors) $staged = $items;
         } elseif ($action === 'save_staff') {
             $decoded = json_decode(m3Str($_POST, 'staff_json'), true);
             $items = array_map(static fn($c) => m3StaffItem((array)$c), array_values(is_array($decoded) ? $decoded : []));
             if (!$items) throw new RuntimeException('Không có dữ liệu để lưu.');
-            $errors = m3CheckStaff($db, $items);
+            $errors = m3CheckStaff($db, $items, $maKyThi);
             if (!$errors) {
-                m3SaveStaff($db, $items);
+                m3SaveStaff($db, $items, $maKyThi);
                 $success = 'Thêm cán bộ chấm thi thành công (' . count($items) . ' người).';
             }
         } elseif ($action === 'update_staff') {
@@ -358,9 +409,9 @@ try {
             $editId = '';
         } elseif ($action === 'delete_staff') {
             $id = m3Str($_POST, 'maCBCT');
-            if (m3IsAssigned($db, $id)) throw new RuntimeException("Không được xóa cán bộ đã được phân công ($id).");
-            $db->prepare("DELETE FROM CAN_BO_CHAM_THI WHERE maCBCT = ?")->execute([$id]);
-            $success = "Đã xóa cán bộ $id.";
+            if (m3IsAssigned($db, $id, $maKyThi)) throw new RuntimeException("Không thể gỡ cán bộ đã được phân công trong kỳ thi này ($id).");
+            $db->prepare("DELETE FROM CAN_BO_CHAM_THI_KY_THI WHERE maCBCT = ? AND maKyThi = ?")->execute([$id, $maKyThi]);
+            $success = "Đã gỡ cán bộ $id khỏi kỳ thi đang chọn.";
         }
     }
 
@@ -373,7 +424,7 @@ try {
             if (!hash_equals(sha1(json_encode($fresh)), m3Str($_POST, 'draft_hash'))) {
                 throw new RuntimeException('Dữ liệu đã thay đổi. Vui lòng bấm phân công lại.');
             }
-            m3SaveAssign($db, $fresh, $_SESSION['maNguoiDung']);
+            m3SaveAssign($db, $fresh, $_SESSION['maNguoiDung'], $maKyThi);
             $success = 'Phân công thành công (' . count($fresh) . ' túi bài).';
         }
     }
@@ -424,9 +475,11 @@ if ($db) {
             }
             $baiThi = m3BaiThi($db, $maKyThi, $diaDiem, $monPhach, $phong);
         } elseif ($view === 'nhansu') {
-            $staffList = m3Query($db, "SELECT cb.*, m.tenMon FROM CAN_BO_CHAM_THI cb
+            $staffList = m3Query($db, "SELECT cb.*, scope.trangThai AS trangThaiKyThi, m.tenMon FROM CAN_BO_CHAM_THI cb
                 JOIN MON_THI m ON m.maMon = cb.maMon
-                WHERE (? = '' OR cb.maMon = ?) ORDER BY cb.maMon, cb.maCBCT", [$filterMon, $filterMon]);
+                JOIN CAN_BO_CHAM_THI_KY_THI scope ON scope.maCBCT=cb.maCBCT
+                WHERE scope.maKyThi = ? AND (? = '' OR cb.maMon = ?)
+                ORDER BY cb.maMon, cb.maCBCT", [$maKyThi, $filterMon, $filterMon]);
         } else {
             $tuiList = m3Query($db, "
                 SELECT m.tenMon, t.maTuiBaiThi, CONCAT(COALESCE(dd.tenDiaDiem, ''), ' - ', COALESCE(pt.tenPhong, '')) AS tenPhong,
@@ -440,13 +493,16 @@ if ($db) {
                 LEFT JOIN BAI_THI bt ON bt.maTuiBaiThi = t.maTuiBaiThi
                 LEFT JOIN PHAN_BO_THI_SINH pb ON pb.maPhanBo = bt.maPhanBo
                 LEFT JOIN HO_SO_DU_THI hs ON hs.maHoSo = pb.maHoSo
-                WHERE COALESCE(t.maKyThi, hs.maKyThi) = ?
+                WHERE t.maKyThi = ?
                   AND (? = '' OR t.maMon = ?)
                 GROUP BY m.tenMon, t.maTuiBaiThi, dd.tenDiaDiem, pt.tenPhong, pc.maTuiBaiThi
                 ORDER BY m.tenMon, t.maTuiBaiThi", [$maKyThi, $monPc, $monPc]);
             $cbList = m3Query($db, "SELECT cb.*, m.tenMon FROM CAN_BO_CHAM_THI cb
                 JOIN MON_THI m ON m.maMon = cb.maMon
-                WHERE cb.trangThai = 'Khả dụng' AND (? = '' OR cb.maMon = ?) ORDER BY cb.maMon, cb.maCBCT", [$monPc, $monPc]);
+                JOIN CAN_BO_CHAM_THI_KY_THI scope ON scope.maCBCT=cb.maCBCT
+                WHERE scope.maKyThi = ? AND scope.trangThai = 'Khả dụng'
+                  AND (? = '' OR cb.maMon = ?)
+                ORDER BY cb.maMon, cb.maCBCT", [$maKyThi, $monPc, $monPc]);
             $assigned = m3Query($db, "
                 SELECT DISTINCT pc.*, m.tenMon, c1.hoTen AS ten1, c2.hoTen AS ten2
                 FROM PHAN_CONG_CHAM_THI pc
@@ -457,7 +513,7 @@ if ($db) {
                 LEFT JOIN BAI_THI bt ON bt.maTuiBaiThi = t.maTuiBaiThi
                 LEFT JOIN PHAN_BO_THI_SINH pb ON pb.maPhanBo = bt.maPhanBo
                 LEFT JOIN HO_SO_DU_THI hs ON hs.maHoSo = pb.maHoSo
-                WHERE COALESCE(t.maKyThi, hs.maKyThi) = ?
+                WHERE t.maKyThi = ?
                   AND (? = '' OR t.maMon = ?)
                 ORDER BY pc.maPhanCong DESC", [$maKyThi, $monPc, $monPc]);
         }
