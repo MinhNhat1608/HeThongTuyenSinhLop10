@@ -200,6 +200,19 @@ class DK_PheDuyetKQTS {
                 $chiTieuConLai[$key] = (int)$row['soLuongChiTieu'];
             }
 
+            // Điểm chuẩn được lưu riêng theo kỳ thi, trường và hệ xét tuyển.
+            $stmtDiemChuan = $this->db->prepare("
+                SELECT maTruongTHPT, maHeXetTuyen, diemChuan
+                FROM DIEM_CHUAN_TUYEN_SINH
+                WHERE maKyThi = ?
+            ");
+            $stmtDiemChuan->execute([$maKyThi]);
+            $diemChuanTheoTruongHe = [];
+            foreach ($stmtDiemChuan->fetchAll() as $row) {
+                $key = $row['maTruongTHPT'] . '|' . $row['maHeXetTuyen'];
+                $diemChuanTheoTruongHe[$key] = (float)$row['diemChuan'];
+            }
+
             // Lấy danh sách hồ sơ đủ điều kiện; điểm xét tuyển sẽ lấy theo hệ của từng nguyện vọng.
             $stmtTS = $this->db->prepare("
                 SELECT hs.maHoSo, ts.maThiSinh, ts.hoTen, pb.soBaoDanh
@@ -249,6 +262,18 @@ class DK_PheDuyetKQTS {
                     foreach ($nvByHoSo[$maHoSo] ?? [] as $nv) {
                         if ((int)$nv['thuTuUuTien'] === $vong) {
                             $diemXet = (float)$nv['tongDiemXetTuyen'];
+                            $keyDiemChuan = $nv['maTruongTHPT'] . '|' . $nv['maHeXetTuyen'];
+
+                            if (!array_key_exists($keyDiemChuan, $diemChuanTheoTruongHe)) {
+                                throw new RuntimeException(
+                                    "Chưa có điểm chuẩn cho trường/hệ xét tuyển trong kỳ {$maKyThi}."
+                                );
+                            }
+
+                            if ($diemXet < $diemChuanTheoTruongHe[$keyDiemChuan]) {
+                                continue;
+                            }
+
                             $ungVienVong[] = [
                                 'ts' => $ts,
                                 'nv' => $nv,
