@@ -42,9 +42,14 @@
 <a class="nav-link <?= $currentPage==='module4'?'active':'' ?>" href="<?= $baseUrl ?>modules/module4/index.php">
 <span class="nav-icon">🔎</span>Tra cứu điểm thi</a>
 <?php endif; ?>
-<?php if (in_array($_SESSION['vaiTro'] ?? '', ['VT_SO', 'VT_THPT'], true)): ?>
+<?php if (($_SESSION['vaiTro'] ?? '') === 'VT_SO'): ?>
 <a class="nav-link <?= $currentPage==='module5'?'active':'' ?>" href="<?= $baseUrl ?>modules/module5/index.php">
 <span class="nav-icon">🎯</span>Tuyển sinh & Báo cáo</a>
+<?php elseif (($_SESSION['vaiTro'] ?? '') === 'VT_THPT'): ?>
+<a class="nav-link <?= $currentPage === 'module5' && ($_GET['uc'] ?? '') === 'tiep-nhan' ? 'active' : '' ?>" href="<?= $baseUrl ?>modules/module5/index.php?uc=tiep-nhan">
+<span class="nav-icon">📥</span>Tiếp nhận danh sách trúng tuyển</a>
+<a class="nav-link <?= $currentPage === 'module5' && ($_GET['uc'] ?? '') === 'nhap-hoc' ? 'active' : '' ?>" href="<?= $baseUrl ?>modules/module5/index.php?uc=nhap-hoc">
+<span class="nav-icon">🎓</span>Xác nhận nhập học</a>
 <?php endif; ?>
     <?php else: ?>
     <div class="sidebar-label">TÀI KHOẢN</div>
