@@ -400,7 +400,7 @@ $ucMeta = [
 
 
 
-<a href="<?= htmlspecialchars($baseUrl) ?>modules/module1/index.php" class="m1-back">&larr; Quay lại Hồ sơ &amp; Nguyện vọng</a>
+<a href="<?= htmlspecialchars($baseUrl) ?>modules/module1/index.php" class="m1-back"><span class="back-chevron" aria-hidden="true"></span>Quay lại Hồ sơ &amp; Nguyện vọng</a>
 
 <div class="m1-head">
     <div>

@@ -437,7 +437,7 @@ require __DIR__ . '/../../includes/header.php';
 <div class="page-heading m4-no-print">
     <div>
         <h1><?= m4H($pageTitle) ?></h1>
-        <p><a href="<?= m4H(m4Url()) ?>">← Quay lại Điểm &amp; Phúc khảo</a></p>
+        <p><a class="m4-back" href="<?= m4H(m4Url()) ?>"><span class="back-chevron" aria-hidden="true"></span>Quay lại Điểm &amp; Phúc khảo</a></p>
     </div>
 </div>
 

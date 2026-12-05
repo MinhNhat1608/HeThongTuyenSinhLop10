@@ -178,7 +178,7 @@ $ucMeta = [
 
 
 
-<a href="<?= htmlspecialchars($baseUrl) ?>modules/module5/index.php" class="m5-back">&larr; Quay lại Tuyển sinh &amp; Báo cáo</a>
+<a href="<?= htmlspecialchars($baseUrl) ?>modules/module5/index.php" class="m5-back"><span class="back-chevron" aria-hidden="true"></span>Quay lại Tuyển sinh &amp; Báo cáo</a>
 
 <div class="m5-head">
     <div>
@@ -632,7 +632,7 @@ $ucMeta = [
     ?>
         <div class="m5-panel">
             <div class="m5-panel-head">
-                <h3>Tiêu chí lọc &amp; Kết quả thống kê</h3>
+                <h3>Tiêu chí lọc báo cáo thống kê</h3>
             </div>
             <?php if ($branchLoadError): ?><div class="m5-alert m5-alert-error"><?= htmlspecialchars($branchLoadError) ?></div><?php endif; ?>
 
@@ -640,7 +640,7 @@ $ucMeta = [
                 <input type="hidden" name="uc" value="bao-cao">
                 <div class="m5-field">
                     <label>Loại báo cáo thống kê</label>
-                    <select name="loaiBaoCao" class="m5-select" style="min-width:340px;">
+                    <select name="loaiBaoCao" class="m5-select" style="min-width:300px;">
                         <?php foreach ($dsLoaiBC as $k => $label): ?>
                             <option value="<?= htmlspecialchars($k) ?>" <?= $k === $loaiBC ? 'selected' : '' ?>>
                                 <?= htmlspecialchars($label) ?>
@@ -673,14 +673,14 @@ $ucMeta = [
                         </select>
                     </div>
                 <?php endif; ?>
-                <button type="submit" class="m5-btn m5-btn-primary">Xuất báo cáo</button>
+                <button type="submit" class="m5-btn m5-btn-primary">Xem báo cáo</button>
             </form>
 
             <?php if (empty($ketQuaBC['rows'])): ?>
-                <div class="m5-alert m5-alert-warn">Không tìm thấy dữ liệu thống kê phù hợp với tiêu chí lọc đã chọn. Vui lòng thay đổi tiêu chí lọc.</div>
+                <div class="m5-alert m5-alert-warn">Không tìm thấy dữ liệu thống kê phù hợp với tiêu chí đã chọn. Vui lòng thay đổi bộ lọc.</div>
             <?php else: ?>
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
-                    <strong style="color:#0f172a;"><?= htmlspecialchars($ketQuaBC['tieuDe']) ?></strong>
+                <div style="display:flex; justify-content:space-between; align-items:center; margin:8px 0 14px; flex-wrap:wrap; gap:10px;">
+                    <strong style="color:#302746;"><?= htmlspecialchars($ketQuaBC['tieuDe']) ?> <span style="color:#7a718b;font-weight:500;">(<?= count($ketQuaBC['rows']) ?> dòng)</span></strong>
                     <div style="display:flex; gap:8px;" class="no-print">
                         <form method="POST">
                             <input type="hidden" name="csrf" value="<?= htmlspecialchars($_SESSION['csrf']) ?>">

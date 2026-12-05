@@ -7,7 +7,6 @@ require __DIR__ . '/../includes/header.php';
 ?>
 <section class="module-welcome module-welcome-<?= htmlspecialchars($currentPage) ?>">
     <div class="module-welcome-copy">
-        <span class="module-welcome-kicker"><span aria-hidden="true">✦</span> KHÔNG GIAN NGHIỆP VỤ</span>
         <h1><?= htmlspecialchars($pageTitle) ?></h1>
         <p><?= htmlspecialchars($pageDescription ?? 'Chọn một chức năng bên dưới để bắt đầu.') ?></p>
     </div>
