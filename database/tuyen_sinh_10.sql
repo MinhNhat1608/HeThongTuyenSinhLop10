@@ -3,9 +3,6 @@
 -- Host: localhost    Database: tuyen_sinh_10
 -- ------------------------------------------------------
 -- Server version	10.4.32-MariaDB
-CREATE DATABASE IF NOT EXISTS `tuyen_sinh_10` CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
-USE `tuyen_sinh_10`;
-
 
 /*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
 /*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
@@ -17,6 +14,14 @@ USE `tuyen_sinh_10`;
 /*!40014 SET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0 */;
 /*!40101 SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO' */;
 /*!40111 SET @OLD_SQL_NOTES=@@SQL_NOTES, SQL_NOTES=0 */;
+
+--
+-- Current Database: `tuyen_sinh_10`
+--
+
+CREATE DATABASE /*!32312 IF NOT EXISTS*/ `tuyen_sinh_10` /*!40100 DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci */;
+
+USE `tuyen_sinh_10`;
 
 --
 -- Table structure for table `bai_thi`
@@ -141,7 +146,7 @@ CREATE TABLE `can_bo_cham_thi` (
 
 LOCK TABLES `can_bo_cham_thi` WRITE;
 /*!40000 ALTER TABLE `can_bo_cham_thi` DISABLE KEYS */;
-INSERT INTO `can_bo_cham_thi` VALUES ('CB001','Nguyễn Văn An','THPT Phú Nhuận','MON_TOAN','Giám khảo','Thạc sĩ','Khả dụng'),('CB002','Trần Thị Bình','THPT Gia Định','MON_TOAN','Giám khảo','Cử nhân','Khả dụng'),('CB003','Lê Văn Cường','THPT Phú Nhuận','MON_TOAN','Giám khảo','Cử nhân','Khả dụng'),('CB004','Phạm Thị Dung','THPT Gia Định','MON_TOAN','Giám khảo','Thạc sĩ','Khả dụng'),('CB005','Võ Văn Em','THPT Phú Nhuận','MON_TOAN','Giám khảo','Cử nhân','Khả dụng'),('CB006','Đỗ Thị Giang','THPT Gia Định','MON_TOAN','Giám khảo','Cử nhân','Khả dụng'),('CB007','Nguyễn Văn Hùng','THPT Phú Nhuận','MON_TOAN','Giám khảo','Thạc sĩ','Khả dụng'),('CB008','Trần Thị Iris','THPT Gia Định','MON_TOAN','Giám khảo','Cử nhân','Khả dụng'),('CB009','Lê Văn Khoa','THPT Phú Nhuận','MON_VAN','Giám khảo','Cử nhân','Khả dụng'),('CB010','Phạm Thị Liên','THPT Gia Định','MON_VAN','Giám khảo','Thạc sĩ','Khả dụng'),('CB011','Võ Văn Mạnh','THPT Phú Nhuận','MON_VAN','Giám khảo','Cử nhân','Khả dụng'),('CB012','Đỗ Thị Nga','THPT Gia Định','MON_VAN','Giám khảo','Cử nhân','Khả dụng'),('CB013','Nguyễn Văn Oanh','THPT Phú Nhuận','MON_VAN','Giám khảo','Thạc sĩ','Khả dụng'),('CB014','Trần Thị Phúc','THPT Gia Định','MON_VAN','Giám khảo','Cử nhân','Khả dụng'),('CB015','Lê Văn Quân','THPT Phú Nhuận','MON_ANH','Giám khảo','Cử nhân','Khả dụng'),('CB016','Phạm Thị Sen','THPT Gia Định','MON_ANH','Giám khảo','Thạc sĩ','Khả dụng'),('CB017','Võ Văn Tâm','THPT Phú Nhuận','MON_ANH','Giám khảo','Cử nhân','Khả dụng'),('CB018','Đỗ Thị Uyên','THPT Gia Định','MON_ANH','Giám khảo','Cử nhân','Khả dụng');
+INSERT INTO `can_bo_cham_thi` VALUES ('CB001','Nguyễn Văn An','THPT Phú Nhuận','MON_TOAN','Giám khảo','Thạc sĩ','Khả dụng'),('CB002','Trần Thị Bình','THPT Gia Định','MON_TOAN','Giám khảo','Cử nhân','Khả dụng'),('CB003','Lê Văn Cường','THPT Phú Nhuận','MON_TOAN','Giám khảo','Cử nhân','Khả dụng'),('CB004','Phạm Thị Dung','THPT Gia Định','MON_TOAN','Giám khảo','Thạc sĩ','Khả dụng'),('CB005','Võ Văn Em','THPT Phú Nhuận','MON_TOAN','Giám khảo','Cử nhân','Khả dụng'),('CB006','Đỗ Thị Giang','THPT Gia Định','MON_TOAN','Giám khảo','Cử nhân','Khả dụng'),('CB007','Nguyễn Văn Hùng','THPT Phú Nhuận','MON_TOAN','Giám khảo','Thạc sĩ','Khả dụng'),('CB008','Trần Thị Iris','THPT Gia Định','MON_TOAN','Giám khảo','Cử nhân','Khả dụng'),('CB009','Lê Văn Khoa','THPT Phú Nhuận','MON_VAN','Giám khảo','Cử nhân','Khả dụng'),('CB010','Phạm Thị Liên','THPT Gia Định','MON_VAN','Giám khảo','Thạc sĩ','Khả dụng'),('CB011','Võ Văn Mạnh','THPT Phú Nhuận','MON_VAN','Giám khảo','Cử nhân','Khả dụng'),('CB012','Đỗ Thị Nga','THPT Gia Định','MON_VAN','Giám khảo','Cử nhân','Khả dụng'),('CB013','Nguyễn Văn Oanh','THPT Phú Nhuận','MON_VAN','Giám khảo','Thạc sĩ','Khả dụng'),('CB014','Trần Thị Phúc','THPT Gia Định','MON_VAN','Giám khảo','Cử nhân','Khả dụng'),('CB015','Lê Văn Quân','THPT Phú Nhuận','MON_ANH','Giám khảo','Cử nhân','Khả dụng'),('CB016','Phạm Thị Sen','THPT Gia Định','MON_ANH','Giám khảo','Thạc sĩ','Khả dụng'),('CB017','Võ Văn Tâm','THPT Phú Nhuận','MON_ANH','Giám khảo','Cử nhân','Khả dụng'),('CB018','Đỗ Thị Uyên','THPT Gia Định','MON_ANH','Giám khảo','Cử nhân','Khả dụng'),('CB27A01','Ho?ng Anh Tu?n','THPT Gia ??nh','MON_ANH','Gi?m kh?o','Th?c si','Kh? d?ng'),('CB27A02','B?i Th?o Vy','THPT Ph? Nhu?n','MON_ANH','Gi?m kh?o','C? nh?n','Kh? d?ng'),('CB27A03','Phan Minh Tr?','THPT Nguy?n Thu?ng Hi?n','MON_ANH','Gi?m kh?o','C? nh?n','Kh? d?ng'),('CB27A04','??ng Thu Trang','THPT Gia ??nh','MON_ANH','Gi?m kh?o','Th?c si','Kh? d?ng'),('CB27A05','Nguy?n Th?nh ??t','THPT Ph? Nhu?n','MON_ANH','Gi?m kh?o','C? nh?n','Kh? d?ng'),('CB27A06','Tr?n B?o Ng?c','THPT Nguy?n Thu?ng Hi?n','MON_ANH','Gi?m kh?o','C? nh?n','Kh? d?ng'),('CB27T01','Nguy?n Ho?ng Ph?c','THPT Gia ??nh','MON_TOAN','Gi?m kh?o','C? nh?n','Kh? d?ng'),('CB27T02','Tr?n Minh Khoa','THPT Ph? Nhu?n','MON_TOAN','Gi?m kh?o','Th?c si','Kh? d?ng'),('CB27T03','L? Qu?c B?o','THPT Nguy?n Thu?ng Hi?n','MON_TOAN','Gi?m kh?o','C? nh?n','Kh? d?ng'),('CB27T04','Ph?m ??c Long','THPT Gia ??nh','MON_TOAN','Gi?m kh?o','Th?c si','Kh? d?ng'),('CB27T05','V? Thanh T?ng','THPT Ph? Nhu?n','MON_TOAN','Gi?m kh?o','C? nh?n','Kh? d?ng'),('CB27T06','??ng Nh?t Nam','THPT Nguy?n Thu?ng Hi?n','MON_TOAN','Gi?m kh?o','C? nh?n','Kh? d?ng'),('CB27V01','Ph?m Ng?c Anh','THPT Gia ??nh','MON_VAN','Gi?m kh?o','Th?c si','Kh? d?ng'),('CB27V02','Nguy?n Thu H?ng','THPT Ph? Nhu?n','MON_VAN','Gi?m kh?o','C? nh?n','Kh? d?ng'),('CB27V03','Tr?n Qu?c Kh?nh','THPT Nguy?n Thu?ng Hi?n','MON_VAN','Gi?m kh?o','C? nh?n','Kh? d?ng'),('CB27V04','L? Th? Thanh Mai','THPT Gia ??nh','MON_VAN','Gi?m kh?o','Th?c si','Kh? d?ng'),('CB27V05','?? Minh Qu?n','THPT Ph? Nhu?n','MON_VAN','Gi?m kh?o','C? nh?n','Kh? d?ng'),('CB27V06','Vu Ng?c Di?p','THPT Nguy?n Thu?ng Hi?n','MON_VAN','Gi?m kh?o','C? nh?n','Kh? d?ng');
 /*!40000 ALTER TABLE `can_bo_cham_thi` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -169,7 +174,7 @@ CREATE TABLE `can_bo_cham_thi_ky_thi` (
 
 LOCK TABLES `can_bo_cham_thi_ky_thi` WRITE;
 /*!40000 ALTER TABLE `can_bo_cham_thi_ky_thi` DISABLE KEYS */;
-INSERT INTO `can_bo_cham_thi_ky_thi` VALUES ('CB001','KT2026','Khả dụng'),('CB002','KT2026','Khả dụng'),('CB003','KT2026','Khả dụng'),('CB004','KT2026','Khả dụng'),('CB005','KT2026','Khả dụng'),('CB006','KT2026','Khả dụng'),('CB007','KT2026','Khả dụng'),('CB008','KT2026','Khả dụng'),('CB009','KT2026','Khả dụng'),('CB010','KT2026','Khả dụng'),('CB011','KT2026','Khả dụng'),('CB012','KT2026','Khả dụng'),('CB013','KT2026','Khả dụng'),('CB014','KT2026','Khả dụng'),('CB015','KT2026','Khả dụng'),('CB016','KT2026','Khả dụng'),('CB017','KT2026','Khả dụng'),('CB018','KT2026','Khả dụng');
+INSERT INTO `can_bo_cham_thi_ky_thi` VALUES ('CB001','KT2026','Khả dụng'),('CB002','KT2026','Khả dụng'),('CB003','KT2026','Khả dụng'),('CB004','KT2026','Khả dụng'),('CB005','KT2026','Khả dụng'),('CB006','KT2026','Khả dụng'),('CB007','KT2026','Khả dụng'),('CB008','KT2026','Khả dụng'),('CB009','KT2026','Khả dụng'),('CB010','KT2026','Khả dụng'),('CB011','KT2026','Khả dụng'),('CB012','KT2026','Khả dụng'),('CB013','KT2026','Khả dụng'),('CB014','KT2026','Khả dụng'),('CB015','KT2026','Khả dụng'),('CB016','KT2026','Khả dụng'),('CB017','KT2026','Khả dụng'),('CB018','KT2026','Khả dụng'),('CB27A01','KT2027','Kh? d?ng'),('CB27A02','KT2027','Kh? d?ng'),('CB27A03','KT2027','Kh? d?ng'),('CB27A04','KT2027','Kh? d?ng'),('CB27A05','KT2027','Kh? d?ng'),('CB27A06','KT2027','Kh? d?ng'),('CB27T01','KT2027','Kh? d?ng'),('CB27T02','KT2027','Kh? d?ng'),('CB27T03','KT2027','Kh? d?ng'),('CB27T04','KT2027','Kh? d?ng'),('CB27T05','KT2027','Kh? d?ng'),('CB27T06','KT2027','Kh? d?ng'),('CB27V01','KT2027','Kh? d?ng'),('CB27V02','KT2027','Kh? d?ng'),('CB27V03','KT2027','Kh? d?ng'),('CB27V04','KT2027','Kh? d?ng'),('CB27V05','KT2027','Kh? d?ng'),('CB27V06','KT2027','Kh? d?ng');
 /*!40000 ALTER TABLE `can_bo_cham_thi_ky_thi` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -293,7 +298,7 @@ CREATE TABLE `dia_diem_ky_thi` (
 
 LOCK TABLES `dia_diem_ky_thi` WRITE;
 /*!40000 ALTER TABLE `dia_diem_ky_thi` DISABLE KEYS */;
-INSERT INTO `dia_diem_ky_thi` VALUES ('DD01','KT2026'),('DD02','KT2026'),('DD03','KT2026'),('DD26_NGO_SI_LIEN','KT2026');
+INSERT INTO `dia_diem_ky_thi` VALUES ('DD01','KT2026'),('DD02','KT2026'),('DD03','KT2026'),('DD26_NGO_SI_LIEN','KT2026'),('DD27_BTX','KT2027'),('DD27_GV','KT2027'),('DD27_MC','KT2027'),('DD27_NSL','KT2027');
 /*!40000 ALTER TABLE `dia_diem_ky_thi` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -323,7 +328,7 @@ CREATE TABLE `dia_diem_thi` (
 
 LOCK TABLES `dia_diem_thi` WRITE;
 /*!40000 ALTER TABLE `dia_diem_thi` DISABLE KEYS */;
-INSERT INTO `dia_diem_thi` VALUES ('DD01','Điểm thi THCS Ngô Sĩ Liên','Tân Bình, TP.HCM',10,240,NULL),('DD02','Điểm thi THPT Bùi Thị Xuân','73 Bùi Thị Xuân, Quận 1, TP.HCM',4,96,'Điểm thi khu vực trung tâm'),('DD03','Điểm thi THPT Marie Curie','159 Nam Kỳ Khởi Nghĩa, Quận 3, TP.HCM',3,72,'Điểm thi dự phòng'),('DD26_NGO_SI_LIEN','Điểm thi THCS Ngô Sĩ Liên','Tân Bình, TP. Hồ Chí Minh',1,24,'Điểm thi tuyển sinh vào lớp 10 năm học 2026–2027');
+INSERT INTO `dia_diem_thi` VALUES ('DD01','Điểm thi THCS Ngô Sĩ Liên','Tân Bình, TP.HCM',10,240,NULL),('DD02','Điểm thi THPT Bùi Thị Xuân','73 Bùi Thị Xuân, Quận 1, TP.HCM',4,96,'Điểm thi khu vực trung tâm'),('DD03','Điểm thi THPT Marie Curie','159 Nam Kỳ Khởi Nghĩa, Quận 3, TP.HCM',3,72,'Điểm thi dự phòng'),('DD26_NGO_SI_LIEN','Điểm thi THCS Ngô Sĩ Liên','Tân Bình, TP. Hồ Chí Minh',1,24,'Điểm thi tuyển sinh vào lớp 10 năm học 2026–2027'),('DD27_BTX','Điểm thi THPT Bùi Thị Xuân - KT2027','Phường Bến Thành, TP.HCM',1,24,'Địa điểm riêng thuộc KT2027; sức chứa 24 thí sinh.'),('DD27_GV','Điểm thi THPT Gò Vấp - KT2027','Phường Hạnh Thông, TP.HCM',1,24,'Địa điểm riêng thuộc KT2027; sức chứa 24 thí sinh.'),('DD27_MC','Điểm thi THPT Marie Curie - KT2027','Phường Xuân Hòa, TP.HCM',1,24,'Địa điểm riêng thuộc KT2027; sức chứa 24 thí sinh.'),('DD27_NSL','Điểm thi THCS Ngô Sĩ Liên - KT2027','Tân Bình, TP.HCM',1,24,'Địa điểm riêng thuộc KT2027;');
 /*!40000 ALTER TABLE `dia_diem_thi` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -538,6 +543,7 @@ CREATE TABLE `hoi_dong_ra_de_thi` (
 
 LOCK TABLES `hoi_dong_ra_de_thi` WRITE;
 /*!40000 ALTER TABLE `hoi_dong_ra_de_thi` DISABLE KEYS */;
+INSERT INTO `hoi_dong_ra_de_thi` VALUES ('HD27_ANH','KT2027','Hội đồng ra đề môn Tiếng Anh - KT2027','MON_ANH','2026-12-05','Hội đồng riêng cho kỳ thi KT2027; phụ trách môn Tiếng Anh.'),('HD27_TOAN','KT2027','Hội đồng ra đề môn Toán - KT2027','MON_TOAN','2026-12-05','Hội đồng riêng cho kỳ thi KT2027; phụ trách môn Toán.'),('HD27_VAN','KT2027','Hội đồng ra đề môn Ngữ văn - KT2027','MON_VAN','2026-12-05','Hội đồng riêng cho kỳ thi KT2027; phụ trách môn Ngữ văn.');
 /*!40000 ALTER TABLE `hoi_dong_ra_de_thi` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -865,7 +871,7 @@ CREATE TABLE `nhan_su` (
 
 LOCK TABLES `nhan_su` WRITE;
 /*!40000 ALTER TABLE `nhan_su` DISABLE KEYS */;
-INSERT INTO `nhan_su` VALUES ('NS01','Nguyễn Văn Minh','1985-03-15','0901234561','minh.nv@sgddt.edu.vn','Giám thị','Toán','Đã phân công'),('NS02','Trần Thị Hoa','1988-07-20','0901234562','hoa.tt@sgddt.edu.vn','Giám thị','Ngữ văn','Đã phân công'),('NS03','Lê Hoàng Nam','1982-11-10','0901234563','nam.lh@sgddt.edu.vn','Giám thị','Tiếng Anh','Chưa phân công'),('NS04','Phạm Thị Lan','1990-05-25','0901234564','lan.pt@sgddt.edu.vn','Giám thị','Vật lý','Chưa phân công'),('NS05','Võ Quốc Huy','1987-09-12','0901234565','huy.vq@sgddt.edu.vn','Giám thị','Hóa học','Chưa phân công'),('NS06','Đặng Thị Mai','1986-01-18','0901234566','mai.dt@sgddt.edu.vn','Giám thị','Sinh học','Chưa phân công'),('NS07','Nguyễn Thị Ngọc','1989-04-22','0901234567','ngoc.nt@sgddt.edu.vn','Giám thị','Lịch sử','Chưa phân công'),('NS08','Trần Quốc Bảo','1984-08-30','0901234568','bao.tq@sgddt.edu.vn','Giám thị','Địa lý','Chưa phân công'),('NS09','PGS.TS. Phạm Minh Tuấn','1978-02-14','0912345001','tuan.pm@sgddt.edu.vn','Cán bộ ra đề','Toán','Đang hoạt động'),('NS10','TS. Lê Thu Hà','1980-06-19','0912345002','ha.lt@sgddt.edu.vn','Cán bộ ra đề','Ngữ văn','Đang hoạt động'),('NS11','ThS. Huỳnh Thanh Phong','1983-09-08','0912345003','phong.ht@sgddt.edu.vn','Cán bộ ra đề','Tiếng Anh','Đang hoạt động'),('NS12','ThS. Nguyễn Thị Kim Chi','1981-12-11','0912345004','chi.ntk@sgddt.edu.vn','Cả hai','Toán','Chưa phân công');
+INSERT INTO `nhan_su` VALUES ('NS01','Nguyễn Văn Minh','1985-03-15','0901234561','minh.nv@sgddt.edu.vn','Giám thị','Toán','Đã phân công'),('NS02','Trần Thị Hoa','1988-07-20','0901234562','hoa.tt@sgddt.edu.vn','Giám thị','Ngữ văn','Đã phân công'),('NS03','Lê Hoàng Nam','1982-11-10','0901234563','nam.lh@sgddt.edu.vn','Giám thị','Tiếng Anh','Chưa phân công'),('NS04','Phạm Thị Lan','1990-05-25','0901234564','lan.pt@sgddt.edu.vn','Giám thị','Vật lý','Chưa phân công'),('NS05','Võ Quốc Huy','1987-09-12','0901234565','huy.vq@sgddt.edu.vn','Giám thị','Hóa học','Chưa phân công'),('NS06','Đặng Thị Mai','1986-01-18','0901234566','mai.dt@sgddt.edu.vn','Giám thị','Sinh học','Chưa phân công'),('NS07','Nguyễn Thị Ngọc','1989-04-22','0901234567','ngoc.nt@sgddt.edu.vn','Giám thị','Lịch sử','Chưa phân công'),('NS08','Trần Quốc Bảo','1984-08-30','0901234568','bao.tq@sgddt.edu.vn','Giám thị','Địa lý','Chưa phân công'),('NS09','PGS.TS. Phạm Minh Tuấn','1978-02-14','0912345001','tuan.pm@sgddt.edu.vn','Cán bộ ra đề','Toán','Đang hoạt động'),('NS10','TS. Lê Thu Hà','1980-06-19','0912345002','ha.lt@sgddt.edu.vn','Cán bộ ra đề','Ngữ văn','Đang hoạt động'),('NS11','ThS. Huỳnh Thanh Phong','1983-09-08','0912345003','phong.ht@sgddt.edu.vn','Cán bộ ra đề','Tiếng Anh','Đang hoạt động'),('NS12','ThS. Nguyễn Thị Kim Chi','1981-12-11','0912345004','chi.ntk@sgddt.edu.vn','Cả hai','Toán','Chưa phân công'),('NS27_ANH01','Huỳnh Gia Bảo',NULL,NULL,NULL,'Cán bộ ra đề','Tiếng Anh','Đang hoạt động'),('NS27_ANH02','Phan Nhật Linh',NULL,NULL,NULL,'Cán bộ ra đề','Tiếng Anh','Đang hoạt động'),('NS27_ANH03','Vũ Anh Tuấn',NULL,NULL,NULL,'Cán bộ ra đề','Tiếng Anh','Đang hoạt động'),('NS27_TOAN01','Nguyễn Thanh Tùng',NULL,NULL,NULL,'Cán bộ ra đề','Toán','Đang hoạt động'),('NS27_TOAN02','Trần Ngọc Hân',NULL,NULL,NULL,'Cán bộ ra đề','Toán','Đang hoạt động'),('NS27_TOAN03','Lê Minh Đức',NULL,NULL,NULL,'Cán bộ ra đề','Toán','Đang hoạt động'),('NS27_VAN01','Phạm Thu Hà',NULL,NULL,NULL,'Cán bộ ra đề','Ngữ văn','Đang hoạt động'),('NS27_VAN02','Võ Minh Trang',NULL,NULL,NULL,'Cán bộ ra đề','Ngữ văn','Đang hoạt động'),('NS27_VAN03','Đặng Quốc Huy',NULL,NULL,NULL,'Cán bộ ra đề','Ngữ văn','Đang hoạt động');
 /*!40000 ALTER TABLE `nhan_su` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -893,7 +899,7 @@ CREATE TABLE `nhan_su_ky_thi` (
 
 LOCK TABLES `nhan_su_ky_thi` WRITE;
 /*!40000 ALTER TABLE `nhan_su_ky_thi` DISABLE KEYS */;
-INSERT INTO `nhan_su_ky_thi` VALUES ('NS01','KT2026','Đang hoạt động'),('NS02','KT2026','Đang hoạt động'),('NS03','KT2026','Đang hoạt động'),('NS04','KT2026','Đang hoạt động'),('NS05','KT2026','Đang hoạt động'),('NS06','KT2026','Đang hoạt động'),('NS07','KT2026','Đang hoạt động'),('NS08','KT2026','Đang hoạt động'),('NS09','KT2026','Đang hoạt động'),('NS10','KT2026','Đang hoạt động'),('NS11','KT2026','Đang hoạt động'),('NS12','KT2026','Đang hoạt động');
+INSERT INTO `nhan_su_ky_thi` VALUES ('NS01','KT2026','Đang hoạt động'),('NS02','KT2026','Đang hoạt động'),('NS03','KT2026','Đang hoạt động'),('NS04','KT2026','Đang hoạt động'),('NS05','KT2026','Đang hoạt động'),('NS06','KT2026','Đang hoạt động'),('NS07','KT2026','Đang hoạt động'),('NS08','KT2026','Đang hoạt động'),('NS09','KT2026','Đang hoạt động'),('NS10','KT2026','Đang hoạt động'),('NS11','KT2026','Đang hoạt động'),('NS12','KT2026','Đang hoạt động'),('NS27_ANH01','KT2027','Đang hoạt động'),('NS27_ANH02','KT2027','Đang hoạt động'),('NS27_ANH03','KT2027','Đang hoạt động'),('NS27_TOAN01','KT2027','Đang hoạt động'),('NS27_TOAN02','KT2027','Đang hoạt động'),('NS27_TOAN03','KT2027','Đang hoạt động'),('NS27_VAN01','KT2027','Đang hoạt động'),('NS27_VAN02','KT2027','Đang hoạt động'),('NS27_VAN03','KT2027','Đang hoạt động');
 /*!40000 ALTER TABLE `nhan_su_ky_thi` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -915,7 +921,7 @@ CREATE TABLE `nhat_ky_he_thong` (
   PRIMARY KEY (`maNhatKy`),
   KEY `fk_nk_nd` (`maNguoiDung`),
   CONSTRAINT `fk_nk_nd` FOREIGN KEY (`maNguoiDung`) REFERENCES `nguoi_dung` (`maNguoiDung`)
-) ENGINE=InnoDB AUTO_INCREMENT=20 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=22 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -924,6 +930,7 @@ CREATE TABLE `nhat_ky_he_thong` (
 
 LOCK TABLES `nhat_ky_he_thong` WRITE;
 /*!40000 ALTER TABLE `nhat_ky_he_thong` DISABLE KEYS */;
+INSERT INTO `nhat_ky_he_thong` VALUES (20,'ND_SO01','2026-12-05 13:45:09','CAP_NHAT_DIA_DIEM_THI','Cập nhật địa điểm thi DD27_NSL','DIA_DIEM_THI','DD27_NSL'),(21,'ND_SO01','2026-12-05 13:48:31','CAP_NHAT_DIA_DIEM_THI','Cập nhật địa điểm thi DD27_NSL','DIA_DIEM_THI','DD27_NSL');
 /*!40000 ALTER TABLE `nhat_ky_he_thong` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -1066,6 +1073,7 @@ CREATE TABLE `phan_cong_ra_de` (
 
 LOCK TABLES `phan_cong_ra_de` WRITE;
 /*!40000 ALTER TABLE `phan_cong_ra_de` DISABLE KEYS */;
+INSERT INTO `phan_cong_ra_de` VALUES ('PC27_A01','HD27_ANH','KT2027','NS27_ANH01','Chủ tịch hội đồng'),('PC27_A02','HD27_ANH','KT2027','NS27_ANH02','Thư ký'),('PC27_A03','HD27_ANH','KT2027','NS27_ANH03','Cán bộ ra đề'),('PC27_T01','HD27_TOAN','KT2027','NS27_TOAN01','Chủ tịch hội đồng'),('PC27_T02','HD27_TOAN','KT2027','NS27_TOAN02','Thư ký'),('PC27_T03','HD27_TOAN','KT2027','NS27_TOAN03','Cán bộ ra đề'),('PC27_V01','HD27_VAN','KT2027','NS27_VAN01','Chủ tịch hội đồng'),('PC27_V02','HD27_VAN','KT2027','NS27_VAN02','Thư ký'),('PC27_V03','HD27_VAN','KT2027','NS27_VAN03','Cán bộ ra đề');
 /*!40000 ALTER TABLE `phan_cong_ra_de` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -1095,7 +1103,7 @@ CREATE TABLE `phong_thi` (
 
 LOCK TABLES `phong_thi` WRITE;
 /*!40000 ALTER TABLE `phong_thi` DISABLE KEYS */;
-INSERT INTO `phong_thi` VALUES ('P001','DD01','Phòng 01',24,'Sẵn sàng'),('P002','DD01','Phòng 02',24,'Sẵn sàng'),('P003','DD01','Phòng 03',24,'Sẵn sàng'),('P004','DD02','Phòng 01',24,'Sẵn sàng'),('P005','DD02','Phòng 02',24,'Sẵn sàng'),('P006','DD02','Phòng 03',24,'Sẵn sàng'),('P007','DD02','Phòng 04',24,'Sẵn sàng'),('P008','DD03','Phòng 01',24,'Sẵn sàng'),('P009','DD03','Phòng 02',24,'Sẵn sàng'),('P010','DD03','Phòng 03',24,'Sẵn sàng'),('P26_NGO_SI_LIEN_01','DD26_NGO_SI_LIEN','Phòng thi 01',24,'Đã sử dụng');
+INSERT INTO `phong_thi` VALUES ('P001','DD01','Phòng 01',24,'Sẵn sàng'),('P002','DD01','Phòng 02',24,'Sẵn sàng'),('P003','DD01','Phòng 03',24,'Sẵn sàng'),('P004','DD02','Phòng 01',24,'Sẵn sàng'),('P005','DD02','Phòng 02',24,'Sẵn sàng'),('P006','DD02','Phòng 03',24,'Sẵn sàng'),('P007','DD02','Phòng 04',24,'Sẵn sàng'),('P008','DD03','Phòng 01',24,'Sẵn sàng'),('P009','DD03','Phòng 02',24,'Sẵn sàng'),('P010','DD03','Phòng 03',24,'Sẵn sàng'),('P26_NGO_SI_LIEN_01','DD26_NGO_SI_LIEN','Phòng thi 01',24,'Đã sử dụng'),('P27BTX01','DD27_BTX','Phòng 01',24,'Sẵn sàng'),('P27GV01','DD27_GV','Phòng 01',24,'Sẵn sàng'),('P27MC01','DD27_MC','Phòng 01',24,'Sẵn sàng'),('P27NSL01','DD27_NSL','Phòng 01',24,'Sẵn sàng');
 /*!40000 ALTER TABLE `phong_thi` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -1479,486 +1487,10 @@ INSERT INTO `xac_nhan_nhap_hoc` VALUES ('XN26_01','NH26_01','Đã nhập học',
 UNLOCK TABLES;
 
 --
--- Dumping routines for database 'tuyen_sinh_10'
+-- Current Database: `tuyen_sinh_10`
 --
-/*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
-/*!50003 SET sql_mode              = 'NO_ZERO_IN_DATE,NO_ZERO_DATE,NO_ENGINE_SUBSTITUTION' */ ;
-/*!50003 DROP FUNCTION IF EXISTS `fn_DemNguyenVongTheoTruong` */;
-/*!50003 SET @saved_cs_client      = @@character_set_client */ ;
-/*!50003 SET @saved_cs_results     = @@character_set_results */ ;
-/*!50003 SET @saved_col_connection = @@collation_connection */ ;
-/*!50003 SET character_set_client  = utf8mb4 */ ;
-/*!50003 SET character_set_results = utf8mb4 */ ;
-/*!50003 SET collation_connection  = utf8mb4_general_ci */ ;
-DELIMITER ;;
-CREATE DEFINER=`root`@`localhost` FUNCTION `fn_DemNguyenVongTheoTruong`(p_maTruongTHPT VARCHAR(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci, p_maKyThi VARCHAR(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci, p_thuTuUuTien INT) RETURNS int(11)
-    READS SQL DATA
-    DETERMINISTIC
-BEGIN
-    DECLARE v_soLuong INT DEFAULT 0;
-    SELECT COUNT(*) INTO v_soLuong
-    FROM NGUYEN_VONG nv
-    JOIN HO_SO_DU_THI hs ON nv.maHoSo = hs.maHoSo
-    WHERE nv.maTruongTHPT = p_maTruongTHPT
-      AND hs.maKyThi = p_maKyThi
-      AND nv.thuTuUuTien = p_thuTuUuTien
-      AND nv.trangThai = 'Đã xác nhận';
-    RETURN v_soLuong;
-END ;;
-DELIMITER ;
-/*!50003 SET sql_mode              = @saved_sql_mode */ ;
-/*!50003 SET character_set_client  = @saved_cs_client */ ;
-/*!50003 SET character_set_results = @saved_cs_results */ ;
-/*!50003 SET collation_connection  = @saved_col_connection */ ;
-/*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
-/*!50003 SET sql_mode              = 'NO_ZERO_IN_DATE,NO_ZERO_DATE,NO_ENGINE_SUBSTITUTION' */ ;
-/*!50003 DROP FUNCTION IF EXISTS `fn_DemThiSinhTrungTuyen` */;
-/*!50003 SET @saved_cs_client      = @@character_set_client */ ;
-/*!50003 SET @saved_cs_results     = @@character_set_results */ ;
-/*!50003 SET @saved_col_connection = @@collation_connection */ ;
-/*!50003 SET character_set_client  = utf8mb4 */ ;
-/*!50003 SET character_set_results = utf8mb4 */ ;
-/*!50003 SET collation_connection  = utf8mb4_general_ci */ ;
-DELIMITER ;;
-CREATE DEFINER=`root`@`localhost` FUNCTION `fn_DemThiSinhTrungTuyen`(p_maTruongTHPT VARCHAR(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci, p_maKyThi VARCHAR(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci) RETURNS int(11)
-    READS SQL DATA
-    DETERMINISTIC
-BEGIN
-    DECLARE v_soLuong INT DEFAULT 0;
-    SELECT COUNT(*) INTO v_soLuong
-    FROM KET_QUA_XET_TUYEN kq
-    JOIN HO_SO_DU_THI hs ON kq.maHoSo = hs.maHoSo
-    WHERE kq.maTruongTrungTuyen = p_maTruongTHPT
-      AND hs.maKyThi = p_maKyThi
-      AND kq.ketQua = 'Trúng tuyển'
-      AND kq.trangThai = 'Đã phê duyệt';
-    RETURN v_soLuong;
-END ;;
-DELIMITER ;
-/*!50003 SET sql_mode              = @saved_sql_mode */ ;
-/*!50003 SET character_set_client  = @saved_cs_client */ ;
-/*!50003 SET character_set_results = @saved_cs_results */ ;
-/*!50003 SET collation_connection  = @saved_col_connection */ ;
-/*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
-/*!50003 SET sql_mode              = 'NO_ZERO_IN_DATE,NO_ZERO_DATE,NO_ENGINE_SUBSTITUTION' */ ;
-/*!50003 DROP FUNCTION IF EXISTS `fn_TinhTongDiemXetTuyen` */;
-/*!50003 SET @saved_cs_client      = @@character_set_client */ ;
-/*!50003 SET @saved_cs_results     = @@character_set_results */ ;
-/*!50003 SET @saved_col_connection = @@collation_connection */ ;
-/*!50003 SET character_set_client  = utf8mb4 */ ;
-/*!50003 SET character_set_results = utf8mb4 */ ;
-/*!50003 SET collation_connection  = utf8mb4_general_ci */ ;
-DELIMITER ;;
-CREATE DEFINER=`root`@`localhost` FUNCTION `fn_TinhTongDiemXetTuyen`(p_maHoSo VARCHAR(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci, p_maHeXetTuyen VARCHAR(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci) RETURNS decimal(5,2)
-    READS SQL DATA
-    DETERMINISTIC
-BEGIN
-    DECLARE v_diemToan DECIMAL(5,2) DEFAULT 0;
-    DECLARE v_diemVan DECIMAL(5,2) DEFAULT 0;
-    DECLARE v_diemAnh DECIMAL(5,2) DEFAULT 0;
-    DECLARE v_diemChuyen DECIMAL(5,2) DEFAULT 0;
-    DECLARE v_diemUuTien DECIMAL(5,2) DEFAULT 0;
-    DECLARE v_tongDiem DECIMAL(5,2) DEFAULT 0;
-    DECLARE v_heSoToan DECIMAL(4,2) DEFAULT 1;
-    DECLARE v_heSoVan DECIMAL(4,2) DEFAULT 1;
-    DECLARE v_heSoAnh DECIMAL(4,2) DEFAULT 1;
-    DECLARE v_heSoChuyen DECIMAL(4,2) DEFAULT 2;
-    DECLARE v_diemUuTienToiDa DECIMAL(4,2) DEFAULT NULL;
 
-    
-    SELECT COALESCE(MAX(CASE WHEN bt.maMon = 'MON_TOAN' THEN COALESCE(dpk.diemPhucKhao, dt.diem) END), 0),
-           COALESCE(MAX(CASE WHEN bt.maMon = 'MON_VAN'  THEN COALESCE(dpk.diemPhucKhao, dt.diem) END), 0),
-           COALESCE(MAX(CASE WHEN bt.maMon = 'MON_ANH'  THEN COALESCE(dpk.diemPhucKhao, dt.diem) END), 0),
-           COALESCE(MAX(CASE WHEN bt.maMon = 'MON_CHUYEN' THEN COALESCE(dpk.diemPhucKhao, dt.diem) END), 0)
-    INTO v_diemToan, v_diemVan, v_diemAnh, v_diemChuyen
-    FROM PHAN_BO_THI_SINH pb
-    JOIN BAI_THI bt ON bt.maPhanBo = pb.maPhanBo
-    JOIN DIEM_THI dt ON dt.maBaiThi = bt.maBaiThi
-    LEFT JOIN DIEM_PHUC_KHAO dpk ON dpk.maDiemThi = dt.maDiemThi AND dpk.trangThai = 'Đã cập nhật'
-    WHERE pb.maHoSo = p_maHoSo;
-
-    
-    SELECT COALESCE(SUM(dtut.mucUuTien), 0)
-    INTO v_diemUuTien
-    FROM HO_SO_DU_THI hs
-    JOIN THI_SINH_UU_TIEN tsut ON tsut.maThiSinh = hs.maThiSinh
-    JOIN DOI_TUONG_UU_TIEN dtut ON dtut.maDoiTuong = tsut.maDoiTuong
-    WHERE hs.maHoSo = p_maHoSo;
-
-    
-    SELECT COALESCE(CAST(JSON_UNQUOTE(JSON_EXTRACT(noiDungQuyTac, '$.heSoToan')) AS DECIMAL(4,2)), 1),
-           COALESCE(CAST(JSON_UNQUOTE(JSON_EXTRACT(noiDungQuyTac, '$.heSoVan')) AS DECIMAL(4,2)), 1),
-           COALESCE(CAST(JSON_UNQUOTE(JSON_EXTRACT(noiDungQuyTac, '$.heSoAnh')) AS DECIMAL(4,2)), 1),
-           COALESCE(CAST(JSON_UNQUOTE(JSON_EXTRACT(noiDungQuyTac, '$.heSoMonChuyen')) AS DECIMAL(4,2)), 2),
-           CAST(JSON_UNQUOTE(JSON_EXTRACT(noiDungQuyTac, '$.diemUuTienToiDa')) AS DECIMAL(4,2))
-    INTO v_heSoToan, v_heSoVan, v_heSoAnh, v_heSoChuyen, v_diemUuTienToiDa
-    FROM QUY_TAC_XET_TUYEN
-    WHERE trangThaiApDung = 'Đang áp dụng'
-    ORDER BY maQuyTac
-    LIMIT 1;
-
-    IF v_diemUuTienToiDa IS NOT NULL AND v_diemUuTien > v_diemUuTienToiDa THEN
-        SET v_diemUuTien = v_diemUuTienToiDa;
-    END IF;
-
-    IF p_maHeXetTuyen = 'HE_CHUYEN' THEN
-        SET v_tongDiem = (v_diemToan * v_heSoToan) + (v_diemVan * v_heSoVan) + (v_diemAnh * v_heSoAnh) + (v_diemChuyen * v_heSoChuyen) + v_diemUuTien;
-    ELSE
-        SET v_tongDiem = (v_diemToan * v_heSoToan) + (v_diemVan * v_heSoVan) + (v_diemAnh * v_heSoAnh) + v_diemUuTien;
-    END IF;
-
-    RETURN v_tongDiem;
-END ;;
-DELIMITER ;
-/*!50003 SET sql_mode              = @saved_sql_mode */ ;
-/*!50003 SET character_set_client  = @saved_cs_client */ ;
-/*!50003 SET character_set_results = @saved_cs_results */ ;
-/*!50003 SET collation_connection  = @saved_col_connection */ ;
-/*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
-/*!50003 SET sql_mode              = 'NO_ZERO_IN_DATE,NO_ZERO_DATE,NO_ENGINE_SUBSTITUTION' */ ;
-/*!50003 DROP FUNCTION IF EXISTS `fn_TinhTyLeNhapHoc` */;
-/*!50003 SET @saved_cs_client      = @@character_set_client */ ;
-/*!50003 SET @saved_cs_results     = @@character_set_results */ ;
-/*!50003 SET @saved_col_connection = @@collation_connection */ ;
-/*!50003 SET character_set_client  = utf8mb4 */ ;
-/*!50003 SET character_set_results = utf8mb4 */ ;
-/*!50003 SET collation_connection  = utf8mb4_general_ci */ ;
-DELIMITER ;;
-CREATE DEFINER=`root`@`localhost` FUNCTION `fn_TinhTyLeNhapHoc`(p_maTruongTHPT VARCHAR(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci, p_maKyThi VARCHAR(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci) RETURNS decimal(5,2)
-    READS SQL DATA
-    DETERMINISTIC
-BEGIN
-    DECLARE v_trungTuyen INT DEFAULT 0;
-    DECLARE v_daNhapHoc INT DEFAULT 0;
-
-    SET v_trungTuyen = fn_DemThiSinhTrungTuyen(p_maTruongTHPT, p_maKyThi);
-    IF v_trungTuyen = 0 THEN
-        RETURN 0.00;
-    END IF;
-
-    SELECT COUNT(*) INTO v_daNhapHoc
-    FROM KET_QUA_XET_TUYEN kq
-    JOIN HO_SO_DU_THI hs ON kq.maHoSo = hs.maHoSo
-    JOIN HO_SO_NHAP_HOC hsnh ON hsnh.maKetQua = kq.maKetQua
-    JOIN XAC_NHAN_NHAP_HOC xnnh ON xnnh.maHoSoNhapHoc = hsnh.maHoSoNhapHoc
-    WHERE kq.maTruongTrungTuyen = p_maTruongTHPT
-      AND hs.maKyThi = p_maKyThi
-      AND kq.ketQua = 'Trúng tuyển'
-      AND kq.trangThai = 'Đã phê duyệt'
-      AND xnnh.trangThaiNhapHoc = 'Đã xác nhận nhập học';
-
-    RETURN ROUND((v_daNhapHoc / v_trungTuyen) * 100, 2);
-END ;;
-DELIMITER ;
-/*!50003 SET sql_mode              = @saved_sql_mode */ ;
-/*!50003 SET character_set_client  = @saved_cs_client */ ;
-/*!50003 SET character_set_results = @saved_cs_results */ ;
-/*!50003 SET collation_connection  = @saved_col_connection */ ;
-/*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
-/*!50003 SET sql_mode              = 'NO_AUTO_VALUE_ON_ZERO' */ ;
-/*!50003 DROP PROCEDURE IF EXISTS `sp_CapNhatDiemPhucKhao` */;
-/*!50003 SET @saved_cs_client      = @@character_set_client */ ;
-/*!50003 SET @saved_cs_results     = @@character_set_results */ ;
-/*!50003 SET @saved_col_connection = @@collation_connection */ ;
-/*!50003 SET character_set_client  = utf8mb4 */ ;
-/*!50003 SET character_set_results = utf8mb4 */ ;
-/*!50003 SET collation_connection  = utf8mb4_general_ci */ ;
-DELIMITER ;;
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_CapNhatDiemPhucKhao`(
-    IN p_maDiemThi VARCHAR(20),
-    IN p_diemPhucKhao DECIMAL(4,2),
-    IN p_nguoiThucHien VARCHAR(20),
-    IN p_bienBanGiaiTrinh VARCHAR(255),
-    OUT p_maDiemPhucKhao VARCHAR(20)
-)
-BEGIN
-    DECLARE v_diemBanDau DECIMAL(4,2) DEFAULT NULL;
-    DECLARE v_existingPK VARCHAR(20) DEFAULT NULL;
-
-    DECLARE EXIT HANDLER FOR SQLEXCEPTION
-    BEGIN
-        ROLLBACK;
-        RESIGNAL;
-    END;
-
-    IF p_diemPhucKhao < 0 OR p_diemPhucKhao > 10 THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Điểm phúc khảo phải nằm trong khoảng từ 0 đến 10.';
-    END IF;
-
-    START TRANSACTION;
-
-    SELECT diem INTO v_diemBanDau
-    FROM DIEM_THI
-    WHERE maDiemThi = p_maDiemThi
-    FOR UPDATE;
-
-    IF v_diemBanDau IS NULL THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Không tìm thấy bản ghi điểm thi gốc để cập nhật phúc khảo.';
-    END IF;
-
-    IF p_diemPhucKhao <> v_diemBanDau AND (p_bienBanGiaiTrinh IS NULL OR TRIM(p_bienBanGiaiTrinh) = '') THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Điểm phúc khảo thay đổi so với điểm ban đầu bắt buộc phải có biên bản giải trình.';
-    END IF;
-
-    SELECT maDiemPhucKhao INTO v_existingPK
-    FROM DIEM_PHUC_KHAO
-    WHERE maDiemThi = p_maDiemThi
-    FOR UPDATE;
-
-    IF v_existingPK IS NULL THEN
-        SET p_maDiemPhucKhao = CONCAT('PK', LPAD(FLOOR(RAND() * 99999999), 8, '0'));
-        INSERT INTO DIEM_PHUC_KHAO
-            (maDiemPhucKhao, maDiemThi, diemBanDau, diemPhucKhao, trangThai, nguoiThucHien, thoiGianCapNhat, bienBanGiaiTrinh)
-        VALUES
-            (p_maDiemPhucKhao, p_maDiemThi, v_diemBanDau, p_diemPhucKhao, 'Đã cập nhật', p_nguoiThucHien, NOW(), NULLIF(TRIM(p_bienBanGiaiTrinh), ''));
-    ELSE
-        SET p_maDiemPhucKhao = v_existingPK;
-        UPDATE DIEM_PHUC_KHAO
-        SET diemBanDau = v_diemBanDau,
-            diemPhucKhao = p_diemPhucKhao,
-            trangThai = 'Đã cập nhật',
-            nguoiThucHien = p_nguoiThucHien,
-            thoiGianCapNhat = NOW(),
-            bienBanGiaiTrinh = NULLIF(TRIM(p_bienBanGiaiTrinh), '')
-        WHERE maDiemPhucKhao = v_existingPK;
-    END IF;
-
-    COMMIT;
-END ;;
-DELIMITER ;
-/*!50003 SET sql_mode              = @saved_sql_mode */ ;
-/*!50003 SET character_set_client  = @saved_cs_client */ ;
-/*!50003 SET character_set_results = @saved_cs_results */ ;
-/*!50003 SET collation_connection  = @saved_col_connection */ ;
-/*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
-/*!50003 SET sql_mode              = 'NO_ZERO_IN_DATE,NO_ZERO_DATE,NO_ENGINE_SUBSTITUTION' */ ;
-/*!50003 DROP PROCEDURE IF EXISTS `sp_CapNhatDiemThi` */;
-/*!50003 SET @saved_cs_client      = @@character_set_client */ ;
-/*!50003 SET @saved_cs_results     = @@character_set_results */ ;
-/*!50003 SET @saved_col_connection = @@collation_connection */ ;
-/*!50003 SET character_set_client  = utf8mb4 */ ;
-/*!50003 SET character_set_results = utf8mb4 */ ;
-/*!50003 SET collation_connection  = utf8mb4_general_ci */ ;
-DELIMITER ;;
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_CapNhatDiemThi`(
-    IN p_maBaiThi VARCHAR(20),
-    IN p_diem DECIMAL(4,2),
-    IN p_nguoiCapNhat VARCHAR(20),
-    OUT p_maDiemThi VARCHAR(20)
-)
-BEGIN
-    DECLARE v_maPhach VARCHAR(30) DEFAULT NULL;
-    DECLARE v_existingId VARCHAR(20) DEFAULT NULL;
-    DECLARE v_existingStatus VARCHAR(30) DEFAULT NULL;
-
-    DECLARE EXIT HANDLER FOR SQLEXCEPTION
-    BEGIN
-        ROLLBACK;
-        RESIGNAL;
-    END;
-
-    IF p_diem < 0 OR p_diem > 10 THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Điểm thi phải nằm trong khoảng từ 0 đến 10.';
-    END IF;
-
-    START TRANSACTION;
-
-    SELECT maPhach INTO v_maPhach
-    FROM BAI_THI
-    WHERE maBaiThi = p_maBaiThi
-    FOR UPDATE;
-
-    IF v_maPhach IS NULL OR TRIM(v_maPhach) = '' THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Bài thi chưa có mã phách hợp lệ.';
-    END IF;
-
-    SELECT maDiemThi, trangThai INTO v_existingId, v_existingStatus
-    FROM DIEM_THI
-    WHERE maBaiThi = p_maBaiThi
-    FOR UPDATE;
-
-    IF v_existingStatus = 'Đã chốt' THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Điểm thi đã chốt, không được phép chỉnh sửa.';
-    END IF;
-
-    IF v_existingId IS NULL THEN
-        SET p_maDiemThi = CONCAT('DT', LPAD(FLOOR(RAND() * 99999999), 8, '0'));
-        INSERT INTO DIEM_THI (maDiemThi, maBaiThi, diem, trangThai, nguoiCapNhat, thoiGianCapNhat)
-        VALUES (p_maDiemThi, p_maBaiThi, p_diem, 'Đã cập nhật điểm', p_nguoiCapNhat, NOW());
-    ELSE
-        SET p_maDiemThi = v_existingId;
-        UPDATE DIEM_THI
-        SET diem = p_diem,
-            trangThai = 'Đã cập nhật điểm',
-            nguoiCapNhat = p_nguoiCapNhat,
-            thoiGianCapNhat = NOW()
-        WHERE maDiemThi = v_existingId;
-    END IF;
-
-    UPDATE BAI_THI
-    SET trangThai = 'Đã cập nhật điểm'
-    WHERE maBaiThi = p_maBaiThi;
-
-    COMMIT;
-END ;;
-DELIMITER ;
-/*!50003 SET sql_mode              = @saved_sql_mode */ ;
-/*!50003 SET character_set_client  = @saved_cs_client */ ;
-/*!50003 SET character_set_results = @saved_cs_results */ ;
-/*!50003 SET collation_connection  = @saved_col_connection */ ;
-/*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
-/*!50003 SET sql_mode              = 'NO_ZERO_IN_DATE,NO_ZERO_DATE,NO_ENGINE_SUBSTITUTION' */ ;
-/*!50003 DROP PROCEDURE IF EXISTS `sp_PheDuyetKetQuaTuyenSinh` */;
-/*!50003 SET @saved_cs_client      = @@character_set_client */ ;
-/*!50003 SET @saved_cs_results     = @@character_set_results */ ;
-/*!50003 SET @saved_col_connection = @@collation_connection */ ;
-/*!50003 SET character_set_client  = utf8mb4 */ ;
-/*!50003 SET character_set_results = utf8mb4 */ ;
-/*!50003 SET collation_connection  = utf8mb4_general_ci */ ;
-DELIMITER ;;
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_PheDuyetKetQuaTuyenSinh`(
-    IN p_maKyThi VARCHAR(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci,
-    IN p_nguoiPheDuyet VARCHAR(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci,
-    OUT p_soLuongPheDuyet INT
-)
-BEGIN
-    DECLARE v_countDuKien INT DEFAULT 0;
-    DECLARE EXIT HANDLER FOR SQLEXCEPTION
-    BEGIN
-        ROLLBACK;
-        RESIGNAL;
-    END;
-
-    START TRANSACTION;
-
-    SELECT COUNT(*) INTO v_countDuKien
-    FROM KET_QUA_XET_TUYEN kq
-    JOIN HO_SO_DU_THI hs ON kq.maHoSo = hs.maHoSo
-    WHERE hs.maKyThi = p_maKyThi AND kq.trangThai = 'Dự kiến';
-
-    IF v_countDuKien = 0 THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Không có kết quả xét tuyển dự kiến để phê duyệt.';
-    END IF;
-
-    
-    UPDATE KET_QUA_XET_TUYEN kq
-    JOIN HO_SO_DU_THI hs ON kq.maHoSo = hs.maHoSo
-    SET kq.trangThai = 'Đã phê duyệt',
-        kq.nguoiPheDuyet = p_nguoiPheDuyet,
-        kq.thoiGianPheDuyet = NOW()
-    WHERE hs.maKyThi = p_maKyThi
-      AND kq.trangThai = 'Dự kiến';
-
-    SET p_soLuongPheDuyet = ROW_COUNT();
-
-    
-    INSERT INTO NHAT_KY_HE_THONG (maNguoiDung, thaoTac, noiDung, doiTuongTacDong, maBanGhi)
-    VALUES (p_nguoiPheDuyet, 'PHE_DUYET_KQTS', CONCAT('Phê duyệt ', p_soLuongPheDuyet, ' kết quả xét tuyển kỳ ', p_maKyThi), 'KET_QUA_XET_TUYEN', p_maKyThi);
-
-    
-    INSERT IGNORE INTO DANH_SACH_TRUNG_TUYEN (maDanhSach, maTruongTHPT, maKyThi, trangThaiTiepNhan)
-    SELECT CONCAT('DS', LPAD(FLOOR(RAND() * 100000000), 8, '0')),
-           kq.maTruongTrungTuyen, p_maKyThi, 'Chưa tiếp nhận'
-    FROM KET_QUA_XET_TUYEN kq
-    JOIN HO_SO_DU_THI hs ON hs.maHoSo = kq.maHoSo
-    WHERE hs.maKyThi = p_maKyThi
-      AND kq.ketQua = 'Trúng tuyển'
-      AND kq.trangThai = 'Đã phê duyệt'
-    GROUP BY kq.maTruongTrungTuyen;
-
-    INSERT IGNORE INTO CHI_TIET_DS_TRUNG_TUYEN (maDanhSach, maKetQua)
-    SELECT ds.maDanhSach, kq.maKetQua
-    FROM DANH_SACH_TRUNG_TUYEN ds
-    JOIN HO_SO_DU_THI hs ON hs.maKyThi = ds.maKyThi
-    JOIN KET_QUA_XET_TUYEN kq ON kq.maHoSo = hs.maHoSo
-                             AND kq.maTruongTrungTuyen = ds.maTruongTHPT
-    WHERE ds.maKyThi = p_maKyThi
-      AND kq.ketQua = 'Trúng tuyển'
-      AND kq.trangThai = 'Đã phê duyệt';
-
-    COMMIT;
-END ;;
-DELIMITER ;
-/*!50003 SET sql_mode              = @saved_sql_mode */ ;
-/*!50003 SET character_set_client  = @saved_cs_client */ ;
-/*!50003 SET character_set_results = @saved_cs_results */ ;
-/*!50003 SET collation_connection  = @saved_col_connection */ ;
-/*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
-/*!50003 SET sql_mode              = 'NO_ZERO_IN_DATE,NO_ZERO_DATE,NO_ENGINE_SUBSTITUTION' */ ;
-/*!50003 DROP PROCEDURE IF EXISTS `sp_XacNhanNhapHoc` */;
-/*!50003 SET @saved_cs_client      = @@character_set_client */ ;
-/*!50003 SET @saved_cs_results     = @@character_set_results */ ;
-/*!50003 SET @saved_col_connection = @@collation_connection */ ;
-/*!50003 SET character_set_client  = utf8mb4 */ ;
-/*!50003 SET character_set_results = utf8mb4 */ ;
-/*!50003 SET collation_connection  = utf8mb4_general_ci */ ;
-DELIMITER ;;
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_XacNhanNhapHoc`(
-    IN p_maHoSoNhapHoc VARCHAR(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci,
-    IN p_maCanBo VARCHAR(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci,
-    IN p_ghiChu VARCHAR(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci,
-    OUT p_maXacNhan VARCHAR(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci
-)
-BEGIN
-    DECLARE v_ketQua VARCHAR(30);
-    DECLARE v_trangThaiKQ VARCHAR(30);
-    DECLARE v_trangThaiTiepNhan VARCHAR(30);
-    DECLARE v_daXacNhan INT DEFAULT 0;
-
-    DECLARE EXIT HANDLER FOR SQLEXCEPTION
-    BEGIN
-        ROLLBACK;
-        RESIGNAL;
-    END;
-
-    START TRANSACTION;
-
-    SELECT COUNT(*) INTO v_daXacNhan
-    FROM XAC_NHAN_NHAP_HOC
-    WHERE maHoSoNhapHoc = p_maHoSoNhapHoc;
-
-    IF v_daXacNhan > 0 THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Thí sinh đã được xác nhận nhập học trước đó.';
-    END IF;
-
-    SELECT kq.ketQua, kq.trangThai, COALESCE(dstt.trangThaiTiepNhan, 'Chưa tiếp nhận')
-    INTO v_ketQua, v_trangThaiKQ, v_trangThaiTiepNhan
-    FROM HO_SO_NHAP_HOC hsnh
-    JOIN KET_QUA_XET_TUYEN kq ON hsnh.maKetQua = kq.maKetQua
-    JOIN HO_SO_DU_THI hs ON kq.maHoSo = hs.maHoSo
-    LEFT JOIN DANH_SACH_TRUNG_TUYEN dstt
-           ON dstt.maTruongTHPT = kq.maTruongTrungTuyen AND dstt.maKyThi = hs.maKyThi
-    WHERE hsnh.maHoSoNhapHoc = p_maHoSoNhapHoc;
-
-    IF v_ketQua <> 'Trúng tuyển' OR v_trangThaiKQ <> 'Đã phê duyệt' THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Kết quả trúng tuyển của thí sinh chưa được phê duyệt chính thức.';
-    END IF;
-
-    IF v_trangThaiTiepNhan <> 'Đã tiếp nhận' THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Trường THPT chưa xác nhận tiếp nhận danh sách trúng tuyển.';
-    END IF;
-
-    
-    UPDATE HO_SO_NHAP_HOC
-    SET tinhTrangHoSo = 'Hợp lệ', ngayNop = CURRENT_DATE,
-        ghiChu = COALESCE(NULLIF(p_ghiChu, ''), ghiChu)
-    WHERE maHoSoNhapHoc = p_maHoSoNhapHoc;
-
-    SET p_maXacNhan = CONCAT('XN', LPAD(FLOOR(RAND() * 999999), 6, '0'));
-
-    INSERT INTO XAC_NHAN_NHAP_HOC (maXacNhan, maHoSoNhapHoc, trangThaiNhapHoc, maCanBo, thoiGianXacNhan, ghiChu)
-    VALUES (p_maXacNhan, p_maHoSoNhapHoc, 'Đã xác nhận nhập học', p_maCanBo, NOW(), COALESCE(NULLIF(p_ghiChu, ''), 'Xác nhận nhập học trực tiếp tại trường'));
-
-    INSERT INTO NHAT_KY_HE_THONG (maNguoiDung, thaoTac, noiDung, doiTuongTacDong, maBanGhi)
-    VALUES (p_maCanBo, 'XAC_NHAN_NHAP_HOC', CONCAT('Xác nhận nhập học hồ sơ ', p_maHoSoNhapHoc), 'XAC_NHAN_NHAP_HOC', p_maXacNhan);
-
-    COMMIT;
-END ;;
-DELIMITER ;
-/*!50003 SET sql_mode              = @saved_sql_mode */ ;
-/*!50003 SET character_set_client  = @saved_cs_client */ ;
-/*!50003 SET character_set_results = @saved_cs_results */ ;
-/*!50003 SET collation_connection  = @saved_col_connection */ ;
+USE `tuyen_sinh_10`;
 
 --
 -- Final view structure for view `vw_danhsachtrungtuyen`
@@ -2005,4 +1537,4 @@ DELIMITER ;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-12-04 23:32:09
+-- Dump completed on 2026-12-05 13:50:50

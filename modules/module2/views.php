@@ -281,8 +281,6 @@ $ucMeta = [
 ];
 ?>
 <style>
-    .m2-back { display: inline-flex; align-items: center; gap: 6px; font-size: 0.9rem; font-weight: 600; color: #2563eb; text-decoration: none; margin-bottom: 12px; }
-    .m2-back:hover { text-decoration: underline; }
     .m2-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 20px; }
     .m2-head h1 { font-size: 1.5rem; font-weight: 700; color: #0f172a; margin: 0 0 4px; }
     .m2-head p { font-size: 0.9rem; color: #64748b; margin: 0; }
@@ -329,7 +327,7 @@ $ucMeta = [
     @media (max-width: 860px) { .m2-form-grid, .m2-two-col { grid-template-columns: 1fr; } }
 </style>
 
-<a href="<?= htmlspecialchars($baseUrl ?? '../../') ?>modules/module2/index.php" class="m2-back">&larr; Quay lại Tổ chức kỳ thi</a>
+<a href="<?= htmlspecialchars($baseUrl ?? '../../') ?>modules/module2/index.php" class="m2-back"><span class="back-chevron" aria-hidden="true"></span>Quay lại Tổ chức kỳ thi</a>
 
 <div class="m2-head">
     <div>
@@ -459,7 +457,7 @@ $ucMeta = [
                 <div class="m2-panel">
                     <div class="m2-panel-head">
                         <h3>Cập nhật địa điểm thi: <?= htmlspecialchars($editDD['maDiaDiem']) ?></h3>
-                        <a href="?uc=dia-diem" class="m2-btn m2-btn-secondary m2-btn-sm">← Quay lại</a>
+                        <a href="?uc=dia-diem" class="m2-btn m2-btn-secondary m2-btn-sm m2-back-action">← Quay lại</a>
                     </div>
                     <form method="POST" class="m2-form-grid">
                         <input type="hidden" name="csrf" value="<?= htmlspecialchars($_SESSION['csrf']) ?>">
@@ -534,7 +532,7 @@ $ucMeta = [
             <div class="m2-panel">
                 <div class="m2-panel-head">
                     <h3>Danh sách phòng thi — <?= htmlspecialchars($siteInfo['tenDiaDiem'] ?? $targetId) ?> (<?= count($rooms) ?> phòng)</h3>
-                    <a href="?uc=dia-diem" class="m2-btn m2-btn-secondary m2-btn-sm">← Quay lại danh sách địa điểm</a>
+                    <a href="?uc=dia-diem" class="m2-btn m2-btn-secondary m2-btn-sm m2-back-action">← Quay lại danh sách địa điểm</a>
                 </div>
                 <div class="m2-table-wrap">
                     <table class="m2-table">
@@ -732,7 +730,7 @@ $ucMeta = [
                 <div class="m2-panel">
                     <div class="m2-panel-head">
                         <h3>Cập nhật Hội đồng Ra đề thi: <?= htmlspecialchars($editHD['maHoiDong']) ?></h3>
-                        <a href="?uc=hoi-dong" class="m2-btn m2-btn-secondary m2-btn-sm">← Quay lại</a>
+                        <a href="?uc=hoi-dong" class="m2-btn m2-btn-secondary m2-btn-sm m2-back-action">← Quay lại</a>
                     </div>
                     <form method="POST" class="m2-form-grid">
                         <input type="hidden" name="csrf" value="<?= htmlspecialchars($_SESSION['csrf']) ?>">
@@ -823,7 +821,7 @@ $ucMeta = [
                 <div class="m2-panel">
                     <div class="m2-panel-head">
                         <h3>Phân công cán bộ ra đề — <?= htmlspecialchars($assignHD['tenHoiDong']) ?> (<?= htmlspecialchars($assignHD['tenMon']) ?>)</h3>
-                        <a href="?uc=hoi-dong" class="m2-btn m2-btn-secondary m2-btn-sm">← Quay lại danh sách</a>
+                        <a href="?uc=hoi-dong" class="m2-btn m2-btn-secondary m2-btn-sm m2-back-action">← Quay lại danh sách</a>
                     </div>
                     <form method="POST" class="m2-filter-row">
                         <input type="hidden" name="csrf" value="<?= htmlspecialchars($_SESSION['csrf']) ?>">
